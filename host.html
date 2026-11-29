@@ -1,6 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Game Show · Host</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap"><link rel="stylesheet" href="style.css"></head><body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap"><script>document.documentElement.dataset.theme = localStorage.getItem("theme") || "purple"</script>
+<link rel="stylesheet" href="style.css"></head><body>
 <main class="wrap wide">
 <h1>Game Show · Host Panel</h1>
 <section id="login" class="card center narrow" hidden></section>
@@ -22,22 +23,21 @@
 
 <!-- floating control bar: always visible at the bottom centre; the QR box sits on its left -->
 <div id="dock" class="dock">
-<div class="card dockqr"><h2>Scan to join</h2><div id="qr"></div><p id="link" class="small"></p><p class="small"><a id="disp" target="_blank">Open the big-screen display ↗</a></p><p class="small">Room: <b id="rm"></b> <button id="chg" class="bad tiny">Change room</button></p></div>
-<div class="card dockmain"><h2>Current clue</h2>
-  <div id="clue" class="clue"></div><div id="pv" class="items"></div>
-  <div id="ans" class="small"></div>
-  <div id="status" class="status">Locked</div>
-  <div class="row"><button id="open">Open buzzers</button><button id="right" class="good">Correct +</button><button id="wrong" class="bad">Wrong −</button><button id="next">Next clue ▸</button><button id="replay" class="bad">🔊 Replay</button><button id="skip">Skip</button><button id="cancel" class="bad">Cancel</button></div>
-  <div class="opts">
-   <label>Reward (correct) <input id="val" class="num" type="number" value="200" step="50"></label>
-   <label>Penalty (wrong) <input id="pen" class="num" type="number" value="200" step="50"></label>
-   <label><input id="auto" type="checkbox"> Open buzzers automatically when a clue is picked</label>
-   <label><input id="phones" type="checkbox"> Show clues on players' phones</label>
-   <label><input id="mirror" type="checkbox"> Show the board + scores on phones while buzzers are closed</label>
-   <label><input id="tm" type="checkbox"> Answer timer after a buzz</label>
-   <label>Seconds <input id="tmv" class="num" type="number" min="1" max="300"></label>
+ <div class="card dockqr"><h2>Scan to join</h2><div id="qr"></div><p id="link" class="small"></p><a id="disp" target="_blank">Open big screen ↗</a><p class="small">Room <b id="rm"></b> <button id="chg" class="bad tiny">Change</button></p></div>
+ <div class="card dockmain">
+  <div class="dm-info"><h2>Current clue</h2><div id="clue" class="clue"></div><div id="pv" class="items"></div><div id="ans" class="small"></div><div id="status" class="status">Locked</div></div>
+  <div class="dm-actions"><button id="open">Open buzzers</button><button id="right" class="good">Correct +</button><button id="wrong" class="bad">Wrong −</button><button id="skip">Skip</button><button id="next">Next clue ▸</button><button id="replay" class="bad">🔊 Replay</button><button id="cancel" class="bad">Cancel</button></div>
+  <div class="dm-opts">
+   <label class="chip"><span>Reward</span><input id="val" class="num" type="number" value="200" step="50"></label>
+   <label class="chip"><span>Penalty</span><input id="pen" class="num" type="number" value="200" step="50"></label>
+   <label class="chip"><span>Timer secs</span><input id="tmv" class="num" type="number" min="1" max="300"></label>
+   <label class="chip tog" title="Open the buzzers automatically when a clue is picked"><input id="auto" type="checkbox"><span>Auto-open buzzers</span></label>
+   <label class="chip tog" title="Answer timer after a buzz"><input id="tm" type="checkbox"><span>Answer timer</span></label>
+   <label class="chip tog" title="Show the clue text and images on players' phones"><input id="phones" type="checkbox"><span>Clues on phones</span></label>
+   <label class="chip tog" title="Show the board and top scores on phones while buzzers are closed"><input id="mirror" type="checkbox"><span>Board on phones</span></label>
   </div>
  </div>
+</div>
 </div>
 </div>
 </main>

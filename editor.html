@@ -1,6 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Board Editor</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap"><link rel="stylesheet" href="style.css"></head><body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap"><script>document.documentElement.dataset.theme = localStorage.getItem("theme") || "purple"</script>
+<link rel="stylesheet" href="style.css"></head><body>
 <main class="wrap">
 <h1>Board Editor</h1>
 <section id="login" class="card center narrow" hidden></section>
@@ -11,10 +12,12 @@
  </div>
  <p id="fatal" class="status" hidden></p>
  <div id="ed" hidden>
-  <div class="card row"><input id="bn" class="grow" placeholder="Board name"><span id="opts" class="opts"></span><button id="save" class="good">Save</button><span id="msg" class="small"></span></div>
+  <div class="card">
+   <div class="row"><input id="bn" class="grow" placeholder="Board name"><span id="opts" class="opts"></span><button id="save" class="good">Save</button><span id="msg" class="small"></span></div>
+   <div class="row"><button id="cola" class="bad">Collapse all</button><button id="expa" class="bad">Expand all</button><span id="catadd"></span></div>
+  </div>
   <div id="cats"></div>
   <input id="file" type="file" hidden>
-  <button id="cola" class="bad">Collapse all</button><button id="expa" class="bad">Expand all</button> <span id="catadd"></span>
  </div>
 </div>
 </main>
@@ -72,6 +75,13 @@ const radios = (attrs, name, sel, types = typesOf(modeOf(cur))) => `<span class=
 // "add N of this type" control. Remembers the last count and type you used.
 const pref = { count: 1, type: "text" };
 const adder = (key, label, hint = "") => `<span class="adder"><input type="number" class="num" min="1" max="100" value="${pref.count}" title="How many to add"> ${radios("", "add-" + key, pref.type)} <button data-x="${key}">${label}</button>${hint ? `<span class="small">${hint}</span>` : ""}</span>`;
+// Every clue-type dropdown (from an older mode file, or a future mode) is turned into radio buttons after drawing.
+function radioize(root) {
+  root.querySelectorAll("select[data-f=type]").forEach((sel, n) => {
+    const attrs = ["c", "q", "i", "f"].filter(k => sel.dataset[k] !== undefined).map(k => `data-${k}="${sel.dataset[k]}"`).join(" ");
+    sel.outerHTML = radios(attrs, "rz" + n, sel.value, [...sel.options].map(o => o.value || o.text));
+  });
+}
 let kit = null;   // handed to each mode's editor hooks; rebuilt on every draw
 // TYPES + opts (dropdown helper) are kept so mode files from before the radio-button update still draw
 const makeKit = m => ({ D, types: typesOf(m), TYPES: typesOf(m), opts: (list, sel) => list.map(t => `<option${t === sel ? " selected" : ""}>${t}</option>`).join(""), radios, adder, X, DL, HD, TG, mediaInput, folded, esc });
@@ -83,7 +93,7 @@ function category(c, i, m) {
   return `<div class="card" data-dl="c" data-di="${i}"><div class="row">${HD}${TG("c" + i)}${m.head(c, i, kit)}${X("c" + i, "Remove")}</div>${body}</div>`;
 }
 function draw() {
-  try { drawBoard(); $("fatal").hidden = true; }
+  try { drawBoard(); }
   catch (err) {   // a half-drawn editor looks like lost data: say what happened instead
     console.error(err);
     $("fatal").hidden = false;
@@ -91,12 +101,16 @@ function draw() {
   }
 }
 function drawBoard() {
+  const old = cur && !modeOf(cur).types;   // modes/<id>.js from before the radio-button / add-N update
+  $("fatal").hidden = !old;
+  if (old) $("fatal").textContent = `modes/${modeOf(cur).id}.js on your site is an older version. The editor works around it, but please upload the new files from the modes folder (index.js, jeopardy.js, tier.js) so everything works fully.`;
   $("ed").hidden = !cur; if (!cur) return;
   const m = modeOf(cur); kit = makeKit(m);
   $("bn").value = cur.name;
   $("opts").innerHTML = m.options.map(o => optHtml(o, o.def(cur))).join("");
   $("catadd").innerHTML = adder("A", "+ Add " + m.catLabel, `each starts with 1 ${m.entryLabel} of this type`);
   $("cats").innerHTML = cur.categories.map((c, i) => category(c, i, m)).join("");
+  radioize($("cats"));
 }
 
 // ----- toolbar -----

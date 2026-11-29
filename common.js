@@ -4,6 +4,7 @@ import { getDatabase, get, ref, set, push, remove, onValue, runTransaction } fro
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { firebaseConfig } from "./config.js";
 
+import "./theme.js";   // the Theme: picker (top right) on every page
 export * from "./ui.js";
 export * from "./modes/index.js";
 export { get, ref, set, push, remove, onValue, runTransaction, signOut };
