@@ -25,7 +25,7 @@
 <div id="dock" class="dock">
  <div class="card dockqr"><div id="qr"></div><div class="qrside"><h2>Scan to join</h2><a id="disp" target="_blank">Open big screen ↗</a><p class="small">Room <b id="rm"></b> <button id="chg" class="bad tiny">Change</button></p><p id="link" class="small"></p></div></div>
  <div class="card dockmain">
-  <div class="dm-info"><h2>Current clue</h2><div id="clue" class="clue"></div><div id="pv" class="items"></div><div id="ans" class="small"></div><div id="status" class="status">Locked</div></div>
+  <div class="dm-info"><h2>Current clue</h2><div id="clue" class="clue"></div><div id="ans" class="small"></div><div id="status" class="status">Locked</div></div>
   <div class="dm-actions"><button id="open">Open buzzers</button><button id="right" class="good">Correct +</button><button id="wrong" class="bad">Wrong −</button><button id="skip">Skip</button><button id="next">Next clue ▸</button><button id="replay" class="bad">🔊 Replay</button><button id="cancel" class="bad">Cancel</button></div>
   <div class="dm-opts">
    <label class="chip"><span>Reward</span><input id="val" class="num" type="number" value="200" step="50"></label>
@@ -36,6 +36,7 @@
    <label class="chip tog" title="Show the clue text and images on players' phones"><input id="phones" type="checkbox"><span>Clues on phones</span></label>
    <label class="chip tog" title="Show the board and top scores on phones while buzzers are closed"><input id="mirror" type="checkbox"><span>Board on phones</span></label>
   </div>
+  <div id="pv" class="items"></div>
  </div>
 </div>
 </div>
