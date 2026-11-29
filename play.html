@@ -21,6 +21,7 @@
   <button id="switch" class="bad">Not you?</button>
  </div>
 </main>
+<button id="mute" class="mutebtn" aria-label="Sound on or off"></button>
 <!-- full-screen scenes, the same ones the big screen plays (scenes.js) -->
 <div class="pscenes">
  <div id="pcount" class="pscene" hidden><div id="cd" class="cd"></div></div>
@@ -32,17 +33,25 @@
 <script type="module">
 import { onValue, arr, norm, paintBoard, teamTotals, push, remove, runTransaction, R, $, room, esc, dot, byNum, setHtml } from "./common.js";
 import { applyTimeVars, createScenes, runCountdown, countTo } from "./scenes.js";
+import { SFX, ctx, sfx } from "./sound.js";
 applyTimeVars();
 $("rmv").textContent = "Room: " + room;
 const key = "pid-" + room, rkey = "req-" + room;   // localStorage: my player id / my pending join request
 let players = {}, buzz = {}, clue = null, teams = {}, teamsOn = false, note = "", media = {}, showClue = false, board = { categories: [] }, used = {}, showBoard = false;
 const watch = (path, fn) => onValue(R(path), s => fn(s.val()));
 watch("players", v => { players = v || {}; render(); });
-watch("buzz", v => { buzz = v || {}; render(); });
+let firstBuzz = true, lastWin = null, lastOpen = false;
+watch("buzz", v => {
+  buzz = v || {};
+  const win = buzz.winner || null, open = !!buzz.open;
+  if (!firstBuzz) { if (win && win !== lastWin) sfx("buzz"); if (open && !lastOpen) sfx("open"); }
+  firstBuzz = false; lastWin = win; lastOpen = open;
+  render();
+});
 // the 3-2-1 before the buzzers open, shown when a NEW clue is picked (not for a clue that was already open when this page loaded)
 let cdKey = null, cdTok = 0, firstClue = true;
 function stopCount() { cdTok++; $("pcount").hidden = true; }
-function startCount() { const tok = ++cdTok; $("pcount").hidden = false; runCountdown($("cd"), { alive: () => tok === cdTok, done: () => { $("pcount").hidden = true; } }); }
+function startCount() { const tok = ++cdTok; $("pcount").hidden = false; runCountdown($("cd"), { sfx, alive: () => tok === cdTok, done: () => { $("pcount").hidden = true; sfx("reveal"); } }); }
 watch("clue", v => {
   clue = v;
   if (firstClue) { firstClue = false; cdKey = v?.key ?? null; }
@@ -57,13 +66,19 @@ watch("board", v => { board = v ? norm(v) : { categories: [] }; render(); });
 watch("used", v => { used = v || {}; render(); });
 // answer timer, TIME OUT, CORRECT/WRONG with the score counting, and the leaderboard: the same scenes as the big screen (no sounds here)
 const scenes = createScenes({
+  sfx,
   els: { flash: $("flash"), lb: $("lb"), to: $("to"), tn: $("tn") },
   state: () => ({ players, teams, teamsOn }),
   onTimer: (visible, v) => { $("ptimer").hidden = !visible; if (visible && v) $("tname").textContent = (players[v.id]?.name || "Someone") + " is answering"; },
 });
 watch("timer", scenes.timerUpdate);
 watch("result", scenes.onResult);
-addEventListener("click", () => { if (scenes.busy) scenes.stopResult(); });   // tap anywhere to skip the result / leaderboard
+addEventListener("click", () => { if (scenes.busy) scenes.stopResult(); });
+// sound: on by default, with a clear mute button. Browsers only allow audio after a touch, so the first tap unlocks it.
+const paintMute = () => { $("mute").textContent = SFX.on ? "🔊 Sound on" : "🔇 Muted"; $("mute").classList.toggle("off", !SFX.on); };
+$("mute").onclick = () => { SFX.on = !SFX.on; localStorage.setItem("sfx", SFX.on ? "1" : "0"); paintMute(); if (SFX.on) sfx("open"); };
+addEventListener("pointerdown", () => ctx().resume(), { once: true });
+paintMute();   // tap anywhere to skip the result / leaderboard
 watch("teams", v => { teams = v || {}; fillTeams(); });
 watch("teamsOn", v => { teamsOn = !!v; fillTeams(); });
 
