@@ -2,7 +2,7 @@
 // The reward shrinks with every extra clue (hint decay) unless "all at once" is on. Each tier has its own reward and penalty.
 import { esc, arr, parseKey, gridKeys } from "../ui.js";
 
-const newLevel = () => ({ answer: "", items: [{ type: "text", v: "" }] });
+const newLevel = (type = "text") => ({ answer: "", items: [{ type, v: "" }] });
 const namesOn = b => b.levelNames ?? b.categories.some(c => c.clues.some(q => q.name));
 const worth = (clue, b) => clue.all ? clue.value : Math.round(clue.value * Math.max(0.1, 1 - (b.decay ?? 10) / 100 * ((clue.shown || 1) - 1)));
 const penalty = clue => clue.penalty ?? clue.value;
@@ -10,6 +10,7 @@ const levelItems = (b, key) => { const [i, r] = parseKey(key); return arr(b.cate
 
 export default {
   id: "tier", label: "Tier challenge", tag: " (tier)", catLabel: "tier", entryLabel: "level",
+  types: ["text", "image", "audio"],
   options: [
     { key: "decay", type: "number", min: 0, max: 90, label: "Points lost per extra clue (%)", def: b => b.decay ?? 10 },
     { key: "allAtOnce", type: "checkbox", label: "Show all clues at once", def: b => !!b.allAtOnce },
@@ -57,26 +58,26 @@ export default {
   },
 
   // ----- editor -----
-  newCategory: n => ({ name: "Tier " + (n + 1), points: (n + 1) * 100, clues: [newLevel()] }),
-  newEntry: newLevel,
+  newCategory: (n, type) => ({ name: "Tier " + (n + 1), points: (n + 1) * 100, clues: [newLevel(type)] }),
+  newEntry: (cat, type) => newLevel(type),
   head: (c, i, { D, esc }) => `<textarea class="grow" ${D("name", i)} rows="2" placeholder="Tier name (Enter = new line)">${esc(c.name)}</textarea>`
     + `<label class="small">+</label><input type="number" class="num" ${D("points", i)} value="${c.points ?? 100}" title="Points for a correct answer">`
     + `<label class="small">−</label><input type="number" class="num" ${D("penalty", i)} value="${c.penalty ?? c.points ?? 100}" title="Points lost for a wrong answer">`,
-  entry(q, i, j, { D, TYPES, opts, X, DL, HD, TG, mediaInput, folded, esc }) {
+  entry(q, i, j, { D, radios, adder, X, DL, HD, TG, mediaInput, folded, esc }) {
     const K = `c${i}.${j}`;
     if (folded.has(q)) return `<div class="lvl" ${DL(i, j)}><div class="row sum">${HD}${TG(K)}<b>Level ${j + 1}</b><span class="n">${esc(q.answer || "(no answer yet)")} · ${q.items.length} clue(s)</span>${X(`q${i}-${j}`)}</div></div>`;
-    const items = q.items.map((it, k) => `<div class="clue-row"><select ${D("type", i, j, k)}>${opts(TYPES, it.type)}</select>`
+    const items = q.items.map((it, k) => `<div class="clue-row">${radios(D("type", i, j, k), `t${i}-${j}-${k}`, it.type)}`
       + (it.type === "text" ? `<textarea class="grow" ${D("v", i, j, k)} rows="2" placeholder="Clue text (Enter = new line)">${esc(it.v)}</textarea>` : mediaInput(D("v", i, j, k), it.v, i, j, k))
       + X(`i${i}-${j}-${k}`) + `</div>`).join("");
     return `<div class="lvl" ${DL(i, j)}><div class="row">${HD}${TG(K)}<b>Level ${j + 1}</b>`
       + `<textarea class="grow" ${D("name", i, j)} rows="2" placeholder="Level name (optional, Enter = new line)">${esc(q.name || "")}</textarea>`
       + `<input class="grow" ${D("answer", i, j)} value="${esc(q.answer)}" placeholder="Answer (host only)">${X(`q${i}-${j}`, "Remove level")}</div>`
-      + items + X(`n${i}-${j}`, "+ Add clue") + `</div>`;
+      + items + adder(`n${i}-${j}`, "+ Add clue") + `</div>`;
   },
-  // buttons this mode adds to the editor: n = "+ Add clue" inside a level, i = remove one clue
-  action(b, letter, n) {
+  // buttons this mode adds to the editor: n = "+ Add clue" inside a level (o = {count, type} from the adder), i = remove one clue
+  action(b, letter, n, o = { count: 1, type: "text" }) {
     const level = b.categories[n[0]]?.clues[n[1]];
-    if (letter === "n") { level.items.push({ type: "text", v: "" }); return true; }
+    if (letter === "n") { for (let k = 0; k < o.count; k++) level.items.push({ type: o.type, v: "" }); return true; }
     if (letter === "i") { level.items.splice(n[2], 1); return true; }
     return false;
   },

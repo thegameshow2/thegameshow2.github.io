@@ -20,11 +20,12 @@
 //   header(clue, pub, counting)            -> {h1, h2}  HTML for the two title lines of the big-screen clue panel
 //   -- editor -------------------------------------------------------------------------------------------------------
 //   options                   board-level settings: [{key, label, type:"number"|"checkbox", min?, max?, def(board)}]
+//   types                     the clue kinds the editor offers as radio buttons, e.g. ["text","image","audio"]
 //   catLabel, entryLabel      "category"/"clue" ... used in "+ Add <label>" buttons
-//   newCategory(n), newEntry(category)      what the "+ Add" buttons create
+//   newCategory(n, type)      a new category/tier (n = how many exist; type = kind of its first clue)      newEntry(category, type)   a new clue/level of that kind
 //   head(category, i, kit)    the inputs in a category's header row        entry(item, i, j, kit)   one clue/level (handles collapsed state)
-//   action(board, letter, n)  OPTIONAL: extra remove/add buttons the mode renders with kit.X(letter+indexes); return true if handled
-// `kit` (built by the editor) holds the editor's markup helpers: D, TYPES, opts, X, DL, HD, TG, mediaInput, folded.
+//   action(board, letter, n, {count,type})  OPTIONAL: extra buttons the mode renders with kit.X / kit.adder(letter+indexes); return true if handled
+// `kit` (built by the editor) holds the editor's markup helpers: D, types, radios, adder, X, DL, HD, TG, mediaInput, folded, esc.
 import { setHtml, arr } from "../ui.js";
 import jeopardy from "./jeopardy.js";
 import tier from "./tier.js";
@@ -33,7 +34,7 @@ export const MODES = { jeopardy, tier };
 export const modeOf = b => MODES[b?.type] || jeopardy;
 
 // a mode that forgets a hook fails loudly in the console instead of half-working in the middle of a game
-const REQUIRED = ["id", "label", "tag", "blank", "normalize", "publicBoard", "tileKeys", "pick", "worth", "penalty", "hostText", "renderBoard", "header", "options", "catLabel", "entryLabel", "newCategory", "newEntry", "head", "entry"];
+const REQUIRED = ["id", "label", "tag", "blank", "normalize", "publicBoard", "tileKeys", "pick", "worth", "penalty", "hostText", "renderBoard", "header", "options", "types", "catLabel", "entryLabel", "newCategory", "newEntry", "head", "entry"];
 for (const m of Object.values(MODES)) { const miss = REQUIRED.filter(k => !(k in m)); if (miss.length) console.error(`Game mode "${m.id}" is missing: ${miss.join(", ")}`); }
 
 // ----- the calls the rest of the app uses (all delegate to the board's mode) -----

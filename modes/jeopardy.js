@@ -1,10 +1,11 @@
 // Mode: Jeopardy board. Categories x point tiles; each clue is text, an image or an audio clip.
 import { esc, arr, parseKey, gridKeys } from "../ui.js";
 
-const newClue = n => ({ value: n * 200, question: "", answer: "" });
+const newClue = (n, type = "text") => ({ value: n * 200, type, question: "", answer: "" });
 
 export default {
   id: "jeopardy", label: "Jeopardy board", tag: "", catLabel: "category", entryLabel: "clue", options: [],
+  types: ["text", "image", "audio"],   // the kinds of clue the editor offers (radio buttons)
 
   // ----- data -----
   blank: () => ({ type: "jeopardy", name: "New board", categories: [{ name: "Category 1", clues: [newClue(1)] }] }),
@@ -35,14 +36,14 @@ export default {
   },
 
   // ----- editor -----
-  newCategory: () => ({ name: "New category", clues: [newClue(1)] }),
-  newEntry: cat => newClue(cat.clues.length + 1),
+  newCategory: (n, type) => ({ name: "Category " + (n + 1), clues: [newClue(1, type)] }),   // n = how many categories exist; type = type of its first clue
+  newEntry: (cat, type) => newClue(cat.clues.length + 1, type),
   head: (c, i, { D, esc }) => `<input class="grow" ${D("name", i)} value="${esc(c.name)}" placeholder="Category name">`,
-  entry(q, i, j, { D, TYPES, opts, X, DL, HD, TG, mediaInput, folded, esc }) {
+  entry(q, i, j, { D, radios, X, DL, HD, TG, mediaInput, folded, esc }) {
     const ty = q.type || "text";
     if (folded.has(q)) return `<div class="clue-row sum" ${DL(i, j)}>${HD}${TG(`c${i}.${j}`)}<b>${q.value}</b><span class="n">${esc((q.question || q.media || "(empty)").replace(/\n/g, " ").slice(0, 70))}${ty === "text" ? "" : " · " + ty}</span>${X(`q${i}-${j}`)}</div>`;
     return `<div class="clue-row" ${DL(i, j)}>${HD}${TG(`c${i}.${j}`)}<input type="number" class="num" ${D("value", i, j)} value="${q.value}">`
-      + `<select ${D("type", i, j)}>${opts(TYPES, ty)}</select>`
+      + radios(D("type", i, j), `t${i}-${j}`, ty)
       + (ty === "text" ? "" : mediaInput(D("media", i, j), q.media, i, j))
       + `<textarea class="grow" ${D("question", i, j)} rows="2" placeholder="${ty === "text" ? "Clue shown to players (Enter = new line)" : "Optional text shown with it"}">${esc(q.question)}</textarea>`
       + `<input class="grow" ${D("answer", i, j)} value="${esc(q.answer)}" placeholder="Answer (host only)">${X(`q${i}-${j}`)}</div>`;
