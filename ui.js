@@ -1,5 +1,10 @@
 // Pure helpers shared by every page: no Firebase, no page state. Safe to import anywhere.
 
+// ----- timing shared by the big screen and the host -----
+// The big screen counts 3-2-1 with COUNT_STEP between numbers; the host opens the buzzers when it ends.
+export const COUNT_STEP = 1000;
+export const BUZZ_DELAY = 3 * COUNT_STEP + 300;
+
 export const TEAM_COLORS = ["#22d3ee", "#f472b6", "#fbbf24", "#4ade80", "#a78bfa", "#fb923c", "#f87171", "#60a5fa"];
 
 // ----- data helpers -----

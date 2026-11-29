@@ -283,3 +283,17 @@ input[type=radio], input[type=checkbox] { accent-color: #8b5cf6 }
 .pr b { color: var(--cyan); width: 1.2em }
 .pr span { flex: 1; font-weight: 600 }
 .pr em { font-style: normal; font-weight: 800; color: var(--gold) }
+
+/* phone: the shared scenes (scenes.js) at phone size. Taps pass through them, and an active BUZZ button floats above them. */
+.pscene { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2vh; text-align: center; pointer-events: none; background: linear-gradient(135deg, #2a1466f2, #6b1d86f2); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px) }
+.pscene .cd { font-size: clamp(7rem, 42vw, 14rem) }
+.pscene .tn { font-size: clamp(4.5rem, 26vw, 9rem) }
+.pscene .status { margin: 0 }
+.buzz:not(:disabled) { position: relative; z-index: 30 }
+.pscenes .flash b { font-size: clamp(2.6rem, 14vw, 5rem) }
+.pscenes .flash .nm { font-size: clamp(1.4rem, 6vw, 2.4rem) }
+.pscenes .flash .sc { font-size: clamp(2.4rem, 12vw, 4.5rem) }
+.pscenes .to b { font-size: clamp(3rem, 18vw, 6rem) }
+.pscenes .to small { font-size: 1.1rem }
+.pscenes .lb h2 { font-size: clamp(1.6rem, 8vw, 2.4rem) }
+.pscenes .lbr { gap: 10px; padding: 0 12px; font-size: 1rem }

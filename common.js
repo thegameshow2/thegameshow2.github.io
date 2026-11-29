@@ -21,11 +21,6 @@ localStorage.setItem("room", room);
 export const R = path => ref(db, `rooms/${room}/${path}`);          // R("buzz") -> rooms/<room>/buzz
 export const LIB = path => ref(db, `library/${path}`);              // LIB("boards") -> library/boards (host only)
 
-// ----- timing shared by the big screen and the host -----
-// The big screen counts 3-2-1 with COUNT_STEP between numbers; the host opens the buzzers when it ends.
-export const COUNT_STEP = 1000;
-export const BUZZ_DELAY = 3 * COUNT_STEP + 300;
-
 // ----- host login (host.html and editor.html): fills #login, toggles #login / #app, calls onUser(user) once -----
 export function hostLogin(onUser) {
   $("login").innerHTML = `<h2>Host login</h2><div class="row"><input id="em" type="email" placeholder="Email"></div><div class="row"><input id="pw" type="password" placeholder="Password"></div><button id="signin">Sign in</button><p id="lerr" class="small"></p>`;

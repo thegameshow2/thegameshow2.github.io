@@ -11,7 +11,7 @@
   <details class="small"><summary>Already on the list? Rejoin</summary><div id="pick" class="pick"></div></details>
  </div>
  <div id="game" hidden>
-  <p id="who" class="status"></p>
+  <p id="who" class="status"><span id="wn"></span> · <span id="ws"></span> pts</p>
   <p id="clue" class="clue"></p>
   <div id="pclue" class="pclue" hidden></div>
   <div id="pboard" class="pboard" hidden><div id="pbrd" class="board"></div><div id="pscores"></div></div>
@@ -20,20 +20,49 @@
   <button id="switch" class="bad">Not you?</button>
  </div>
 </main>
+<!-- full-screen scenes, the same ones the big screen plays (scenes.js) -->
+<div class="pscenes">
+ <div id="pcount" class="pscene" hidden><div id="cd" class="cd"></div></div>
+ <div id="ptimer" class="pscene" hidden><p id="tname" class="status"></p><div id="tn" class="tn"></div></div>
+ <div id="flash" class="flash"></div>
+ <div id="to" class="to"><b>TIME OUT</b><small>Buzzer is open for other players</small></div>
+ <div id="lb" class="lb"></div>
+</div>
 <script type="module">
 import { onValue, arr, norm, paintBoard, teamTotals, push, remove, runTransaction, R, $, room, esc, dot, byNum, setHtml } from "./common.js";
+import { applyTimeVars, createScenes, runCountdown, countTo } from "./scenes.js";
+applyTimeVars();
 $("rmv").textContent = "Room: " + room;
 const key = "pid-" + room, rkey = "req-" + room;   // localStorage: my player id / my pending join request
 let players = {}, buzz = {}, clue = null, teams = {}, teamsOn = false, note = "", media = {}, showClue = false, board = { categories: [] }, used = {}, showBoard = false;
 const watch = (path, fn) => onValue(R(path), s => fn(s.val()));
 watch("players", v => { players = v || {}; render(); });
 watch("buzz", v => { buzz = v || {}; render(); });
-watch("clue", v => { clue = v; render(); });
+// the 3-2-1 before the buzzers open, shown when a NEW clue is picked (not for a clue that was already open when this page loaded)
+let cdKey = null, cdTok = 0, firstClue = true;
+function stopCount() { cdTok++; $("pcount").hidden = true; }
+function startCount() { const tok = ++cdTok; $("pcount").hidden = false; runCountdown($("cd"), { alive: () => tok === cdTok, done: () => { $("pcount").hidden = true; } }); }
+watch("clue", v => {
+  clue = v;
+  if (firstClue) { firstClue = false; cdKey = v?.key ?? null; }
+  else if (!v) { cdKey = null; stopCount(); }
+  else if (v.key !== cdKey) { cdKey = v.key; startCount(); }
+  render();
+});
 watch("media", v => { media = v || {}; render(); });
 watch("showOnPhones", v => { showClue = !!v; render(); });
 watch("showBoardOnPhones", v => { showBoard = !!v; render(); });
 watch("board", v => { board = v ? norm(v) : { categories: [] }; render(); });
 watch("used", v => { used = v || {}; render(); });
+// answer timer, TIME OUT, CORRECT/WRONG with the score counting, and the leaderboard: the same scenes as the big screen (no sounds here)
+const scenes = createScenes({
+  els: { flash: $("flash"), lb: $("lb"), to: $("to"), tn: $("tn") },
+  state: () => ({ players, teams, teamsOn }),
+  onTimer: (visible, v) => { $("ptimer").hidden = !visible; if (visible && v) $("tname").textContent = (players[v.id]?.name || "Someone") + " is answering"; },
+});
+watch("timer", scenes.timerUpdate);
+watch("result", scenes.onResult);
+addEventListener("click", () => { if (scenes.busy) scenes.stopResult(); });   // tap anywhere to skip the result / leaderboard
 watch("teams", v => { teams = v || {}; fillTeams(); });
 watch("teamsOn", v => { teamsOn = !!v; fillTeams(); });
 
@@ -48,7 +77,7 @@ function render() {
     return;
   }
   const out = buzz.out?.[me], can = buzz.open && !buzz.winner && !out;
-  $("who").innerHTML = `${teamsOn ? dot(teams, mine) : ""}${esc(mine.name)} · ${mine.score} pts`;
+  $("wn").innerHTML = `${teamsOn ? dot(teams, mine) : ""}${esc(mine.name)}`; showScore(me, mine.score);
   // the clue appears when the buzzers open (the same moment the big screen finishes its 3-2-1), and only if the host switched it on
   const live = !!clue && showClue && (buzz.open || !!buzz.winner);
   $("pclue").hidden = !live; if (live) setHtml($("pclue"), clueHtml(clue));
@@ -60,6 +89,15 @@ function render() {
   $("buzz").disabled = !can;
   $("msg").textContent = buzz.winner ? (buzz.winner === me ? "You buzzed first! 🎉" : `${players[buzz.winner]?.name || "Someone"} buzzed first`)
     : out ? "You're locked out this question" : buzz.open ? "GO!" : "Wait for the host…";
+}
+// my score counts up or down when it changes (also for manual +/- from the host)
+let shownFor = null, shown = 0, anim = 0;
+function showScore(me, v) {
+  const el = $("ws");
+  if (shownFor !== me) { shownFor = me; shown = v; el.textContent = v; return; }
+  if (v === shown) return;
+  const from = shown, id = ++anim; shown = v;
+  countTo(el, from, v, 900, { pulse: true }).then(() => { if (id === anim) el.textContent = v; });
 }
 // text and images only (audio plays on the big screen); answers are never in the clue the room receives
 // top 3 players, or every team's total when team mode is on
