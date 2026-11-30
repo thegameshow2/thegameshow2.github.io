@@ -360,3 +360,73 @@ input[type=radio], input[type=checkbox] { accent-color: #8b5cf6 }
 /* phone: the mute button, floating at the bottom right, above everything */
 .mutebtn { position: fixed; z-index: 40; right: 12px; bottom: 12px; padding: 10px 16px; border-radius: 999px; font-size: .9rem; font-weight: 700; color: #fff; background: linear-gradient(135deg, #7c3aed, #db2777); box-shadow: 0 6px 22px #0006, inset 0 1px rgb(255 255 255 / 0.4) }
 .mutebtn.off { background: #374151; box-shadow: 0 6px 22px #0006, inset 0 0 0 2px #f87171 }
+
+/* ===== Guess Who ===== */
+body[data-session] .dockmain { display: none }                                       /* host: no clue controls in a session mode, just the QR box */
+body[data-session] .dock { width: auto; left: 10px; transform: none }
+body[data-session] .main > h1, body[data-session] #board, body[data-session] .scoreblock { display: none }   /* big screen: the mode draws its own view */
+.gsess { text-align: left }
+.g { display: flex; flex-direction: column; gap: 14px }
+.g-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px }
+.g-head .who { font-size: 1.2rem; font-weight: 800; color: var(--gold) }
+.g-pill { display: inline-block; padding: 3px 12px; border-radius: 999px; font-size: .8rem; font-weight: 700; background: rgb(var(--ink) / 0.12); border: 1px solid rgb(var(--ink) / 0.22) }
+.g-lab { display: block; margin-bottom: 4px; font-size: .8rem; font-weight: 600; color: var(--lilac) }
+.g-chip { display: inline-block; margin: 3px 4px 0 0; padding: 3px 10px; border-radius: 999px; font-size: .8rem; background: rgb(var(--ink) / 0.08); border: 1px solid rgb(var(--ink) / 0.2) }
+.g-chip.ok { border-color: var(--ok); color: var(--ok) }
+.g-ready.big .g-chip { font-size: clamp(1rem, 2vw, 1.8rem); padding: 6px 18px; margin: 6px 8px 0 0 }
+.g-done { display: flex; align-items: center; gap: 12px }
+.g-prev { margin-top: 8px }
+/* cards: a dark "?" card for the image I must guess, and the images given to the other players */
+.gcard { flex: none; width: var(--cw, 84px); text-align: center }
+.gframe { position: relative; display: grid; place-items: center; width: var(--cw, 84px); height: calc(var(--cw, 84px) * 1.3); overflow: hidden; border-radius: 12px; background: #1b1238; border: 2px solid rgb(var(--ink) / 0.3) }
+.gframe img { width: 100%; height: 100%; object-fit: cover; display: block }
+.gframe img.broken { opacity: .15 }
+.gframe.sm { --cw: 64px; width: 64px; height: 64px }
+.gframe.sm.empty { color: var(--muted) }
+.gcard.q .gframe { background: linear-gradient(135deg, #1c1038, #07040f); color: #fbbf24; font-size: calc(var(--cw) * .6); font-weight: 800; box-shadow: inset 0 0 36px #8b5cf655 }
+.gframe.ok { border-color: var(--ok); box-shadow: 0 0 22px #22c55e66 }
+.gcard.done .gframe { border-color: var(--ok) }
+.g-badge { position: absolute; left: 4px; right: 4px; bottom: 4px; padding: 2px 4px; border-radius: 8px; font-size: .7rem; font-weight: 800; color: #fff; background: #064e3bdd }
+.gname { margin-top: 5px; font-size: .8rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.gsub { font-size: .7rem; color: var(--muted) }
+.g-top { display: flex; align-items: flex-start; gap: 14px }
+.g-cards { display: flex; gap: 12px; overflow-x: auto; padding: 4px 2px 10px }
+/* my questions and answers: a box shrinks to a small reference when it is no longer being edited */
+.g-qa { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px }
+.g-pair { display: flex; flex-direction: column; gap: 6px }
+.g-field { display: block; padding: 8px 10px; border-radius: 12px; cursor: text; background: rgb(var(--ink) / 0.1); border: 1px solid rgb(var(--ink) / 0.22) }
+.g-field .g-lab { margin: 0 0 4px }
+.g-field textarea { width: 100%; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; resize: none; overflow: hidden; outline: 0; font: inherit; font-size: 1rem; color: var(--text) }
+.g-field.done { padding: 2px 4px; background: transparent; border-color: transparent }
+.g-field.done .g-lab { margin: 0; font-size: .62rem; font-weight: 300; opacity: .85 }
+.g-field.done textarea { font-size: 1.05rem; font-weight: 800; line-height: 1.2 }
+.g-scores .pr.me { border-color: var(--cyan) }
+.g-tick { color: var(--ok); font-style: normal }
+/* host controls */
+.gh-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 10px 0 }
+.gh-list { display: flex; flex-direction: column; gap: 8px }
+.gh-p { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 8px 12px; border-radius: 14px; background: rgb(var(--ink) / 0.08); border: 1px solid rgb(var(--ink) / 0.18) }
+.gh-p.got { border-color: var(--ok) }
+.gh-p .n { min-width: 110px; font-weight: 700 }
+.gh-ok { color: var(--ok) }
+/* big screen */
+.gd-head { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; margin-bottom: 18px }
+.gd-head h1 { margin: 0 12px 0 0 }
+.gd-head .g-pill { font-size: clamp(.9rem, 1.6vw, 1.4rem); padding: 5px 18px }
+.gd-lobby { text-align: center; padding: 6vh 0 }
+.gd-big { font-size: clamp(2rem, 5vw, 4.5rem); font-weight: 800 }
+.gd-count { margin: 2vh 0; font-size: clamp(1.6rem, 4vw, 3.5rem); color: var(--gold) }
+.gd-cols { display: grid; grid-template-columns: 1.2fr 1fr; gap: 24px; align-items: start }
+.gd-board { display: flex; flex-direction: column; gap: 10px }
+.gd-row { display: flex; align-items: center; gap: 16px; padding: 14px 22px; border-radius: 20px; font-size: clamp(1.3rem, 2.5vw, 2.5rem); background: rgb(var(--ink) / 0.12); border: 1px solid rgb(var(--ink) / 0.2) }
+.gd-row.first { border-color: var(--gold); box-shadow: 0 0 36px #fbbf2466 }
+.gd-rk { width: 1.6em; color: var(--cyan) }
+.gd-row .n { flex: 1; font-weight: 700 }
+.gd-row .s { font-weight: 800; color: var(--gold) }
+.gd-tag { font-size: .55em; font-weight: 800; padding: 2px 12px; border-radius: 999px; color: #fff; background: #064e3b }
+.gd-cards { display: flex; flex-wrap: wrap; gap: 16px }
+.gd-wall .sbh { font-size: clamp(.9rem, 1.4vw, 1.3rem) }
+.gd-pop { flex-direction: column; text-align: center; padding: 3vh 4vw }
+.gd-pop b { font-size: clamp(2.2rem, 7vw, 6rem) }
+.gd-popimg img { max-height: 46vh; max-width: 80vw; border-radius: 18px; box-shadow: 0 10px 50px #000a }
+@media (max-width: 860px) { .gd-cols { grid-template-columns: 1fr } }

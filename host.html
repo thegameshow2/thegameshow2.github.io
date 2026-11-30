@@ -6,6 +6,7 @@
 <h1>Game Show · Host Panel</h1>
 <section id="login" class="card center narrow" hidden></section>
 <div id="app" hidden>
+<div id="sess" hidden></div>   <!-- the game mode's own screens (Guess Who: my play area + host controls) -->
 <section class="card"><h2>Players &amp; Teams</h2>
 <div class="pt">
 <div><h3>Teams</h3>
@@ -44,7 +45,8 @@
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script type="module">
-import { get, set, push, remove, onValue, runTransaction, R, LIB, $, room, cleanRoom, esc, norm, arr, worth, penaltyOf, answerOf, modeOf, publicBoard, parseKey, byNum, nextNum, setHtml, paintBoard, audioHtml, bindAudio, dot, TEAM_COLORS, BUZZ_DELAY, hostLogin } from "./common.js";
+import { get, set, push, remove, onValue, runTransaction, R, LIB, $, room, cleanRoom, esc, norm, arr, worth, penaltyOf, answerOf, modeOf, publicBoard, parseKey, byNum, nextNum, setHtml, paintBoard, audioHtml, bindAudio, dot, TEAM_COLORS, BUZZ_DELAY, hostLogin, MODES, createSessionMount } from "./common.js";
+import * as C from "./common.js";
 const watch = (path, fn) => onValue(R(path), s => fn(s.val()));
 
 // ----- live data -----
@@ -79,22 +81,28 @@ async function syncRoom() {
 }
 
 // ----- boards -----
-const useBoard = () => { board = lib[boardId] ? norm(lib[boardId]) : { categories: [] }; render(); };
-const fillBoards = () => setHtml($("boards"), Object.entries(lib).map(([k, b]) => `<option value="${k}" ${k === boardId ? "selected" : ""}>${esc(b.name || "Untitled")}${modeOf(b).tag}</option>`).join(""));
+const builtin = id => String(id).startsWith("builtin:") ? MODES[String(id).slice(8)] : null;   // modes with no editor content (Guess Who) are always in the list
+const sessMount = createSessionMount("host", $("sess"), () => ({ ...C }));
+const useBoard = () => { board = builtin(boardId) ? norm(builtin(boardId).blank()) : lib[boardId] ? norm(lib[boardId]) : { categories: [] }; $("sess").hidden = !sessMount(board); render(); };
+// redraws the board list. Your current choice in the dropdown is kept, unless `follow` is set (another window loaded a board: follow it)
+const fillBoards = follow => { const keep = $("boards").value; setHtml($("boards"), Object.entries(lib).map(([k, b]) => `<option value="${k}" ${k === boardId ? "selected" : ""}>${esc(b.name || "Untitled")}${modeOf(b).tag}</option>`).join("") + Object.values(MODES).filter(m => m.builtin).map(m => `<option value="builtin:${m.id}" ${"builtin:" + m.id === boardId ? "selected" : ""}>${m.label}${m.tag}</option>`).join("")); const want = follow ? boardId : keep; if (want && [...$("boards").options].some(o => o.value === want)) $("boards").value = want; };
 const pubBoard = b => set(R("board"), publicBoard(b));
-watch("boardId", v => { boardId = v; fillBoards(); useBoard(); });
+watch("boardId", v => { boardId = v; fillBoards(true); useBoard(); });
 hostLogin(() => {
   syncRoom();
   onValue(LIB("boards"), s => { lib = s.val() || {}; fillBoards(); useBoard(); if (boardId && lib[boardId]) pubBoard(norm(lib[boardId])); });   // edits in the editor reach the display
 });
 $("load").onclick = async () => {
-  const id = $("boards").value; if (!id) return;
+  const id = $("boards").value, b = builtin(id) ? builtin(id).blank() : lib[id]; if (!b) return;
   if (Object.keys(used).length && !confirm("Loading a board resets the tiles. Continue?")) return;
-  await pubBoard(norm(lib[id]));
-  set(R("boardId"), id); set(R("start"), Date.now()); set(R("used"), null); set(R("clue"), null); set(R("buzz"), { open: false });
+  if (gphase === "playing" && !confirm("A Guess Who game is in progress. Loading a board ends it. Continue?")) return;
+  await pubBoard(norm(b));
+  set(R("boardId"), id); set(R("start"), Date.now()); set(R("used"), null); set(R("clue"), null); set(R("buzz"), { open: false }); set(R("guess"), null);
 };
 
 // ----- players, buzz, clue, used -----
+let gphase = null;
+watch("guess/phase", v => { gphase = v; });
 watch("players", v => { players = v || {}; render(); });
 watch("buzz", v => { buzz = v || {}; render(); watchTimer(); });
 watch("used", v => { used = v || {}; render(); });
@@ -239,7 +247,7 @@ $("players").onclick = e => {
 };
 $("reset").onclick = () => {
   if (!confirm("Reset all scores and the board?")) return;
-  set(R("used"), null); set(R("clue"), null); set(R("buzz"), { open: false }); set(R("start"), Date.now());
+  set(R("used"), null); set(R("clue"), null); set(R("buzz"), { open: false }); set(R("start"), Date.now()); set(R("guess"), null);
   Object.keys(players).forEach(id => set(R(`players/${id}/score`), 0));
 };
 bindAudio($("pv"));

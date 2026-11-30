@@ -115,7 +115,7 @@ function drawBoard() {
 
 // ----- toolbar -----
 $("sel").onchange = () => { if (!leave()) { $("sel").value = id; return; } id = $("sel").value; cur = structuredClone(norm(lib[id])); dirty = false; draw(); };
-$("newbtns").innerHTML = Object.values(MODES).map(m => `<button data-mode="${m.id}">New ${m.label}</button>`).join("");
+$("newbtns").innerHTML = Object.values(MODES).filter(m => !m.builtin).map(m => `<button data-mode="${m.id}">New ${m.label}</button>`).join("");
 $("newbtns").onclick = e => { const m = MODES[e.target.dataset.mode]; if (m && leave()) add(m.blank()); };
 $("dup").onclick = () => cur && add({ ...structuredClone(cur), name: cur.name + " (copy)" });
 $("del").onclick = () => { if (id && confirm(`Delete "${cur.name}"?`)) remove(LIB(`boards/${id}`)); };

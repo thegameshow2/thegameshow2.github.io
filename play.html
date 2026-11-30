@@ -11,6 +11,7 @@
   <p id="jm" class="status"></p>
   <details class="small"><summary>Already on the list? Rejoin</summary><div id="pick" class="pick"></div></details>
  </div>
+ <div id="sess" class="gsess" hidden></div>   <!-- the game mode's own player screen (Guess Who) -->
  <div id="game" hidden>
   <p id="who" class="status"><span id="wn"></span> · <span id="ws"></span> pts</p>
   <p id="clue" class="clue"></p>
@@ -31,7 +32,8 @@
  <div id="lb" class="lb"></div>
 </div>
 <script type="module">
-import { onValue, arr, norm, paintBoard, teamTotals, push, remove, runTransaction, R, $, room, esc, dot, byNum, setHtml } from "./common.js";
+import { onValue, arr, norm, paintBoard, teamTotals, push, remove, runTransaction, R, $, room, esc, dot, byNum, setHtml, modeOf, createSessionMount } from "./common.js";
+import * as C from "./common.js";
 import { applyTimeVars, createScenes, runCountdown, countTo } from "./scenes.js";
 import { SFX, ctx, sfx } from "./sound.js";
 applyTimeVars();
@@ -82,9 +84,13 @@ paintMute();   // tap anywhere to skip the result / leaderboard
 watch("teams", v => { teams = v || {}; fillTeams(); });
 watch("teamsOn", v => { teamsOn = !!v; fillTeams(); });
 
+const sessMount = createSessionMount("phone", $("sess"), () => ({ ...C, sfx, getPid: () => localStorage.getItem(key) }));
 function render() {
   const me = localStorage.getItem(key), mine = players[me];
-  $("join").hidden = !!mine; $("game").hidden = !mine;
+  const sess = !!mine && modeOf(board).kind === "session";   // a mode like Guess Who draws the whole player screen itself
+  $("join").hidden = !!mine; $("game").hidden = !mine || sess; $("sess").hidden = !sess;
+  sessMount(sess ? board : null);
+  if (sess) return;
   if (!mine) {
     const pending = !!localStorage.getItem(rkey);
     $("jf").hidden = pending; $("jt").textContent = pending ? "Request sent" : "Enter your name";

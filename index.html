@@ -5,6 +5,7 @@
 <div class="stage">
  <main class="main">
   <h1>Game Show</h1>
+  <div id="gsess"></div>   <!-- the game mode's own big-screen view (Guess Who) -->
   <div id="board" class="board"></div>
   <div id="overlay" class="overlay" hidden><div id="oc" class="cl"></div><div id="cd" class="cd"></div><div id="oq" class="q"></div><div id="oi" class="items"></div><div id="os" class="status"></div><div id="tn" class="tn" hidden></div></div>
   <div id="flash" class="flash"></div>
@@ -15,12 +16,13 @@
  </main>
  <button id="snd" class="bad corner">🔊 Click once to enable sound</button>
  <button id="mute" class="bad corner" hidden>🔊</button>
- <aside class="side card"><h2>Scores</h2><div id="sb"></div>
+ <aside class="side card"><div class="scoreblock"><h2>Scores</h2><div id="sb"></div></div>
   <div class="joinbox"><h2>Scan to join</h2><div id="qr"></div></div></aside>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script type="module">
-import { onValue, R, $, room, esc, norm, arr, modeOf, tileKeys, byScore, teamTotals, setHtml, paintBoard, audioHtml, bindAudio, dot } from "./common.js";
+import { onValue, R, $, room, esc, norm, arr, modeOf, tileKeys, byScore, teamTotals, setHtml, paintBoard, audioHtml, bindAudio, dot, createSessionMount } from "./common.js";
+import * as C from "./common.js";
 import { TIME, applyTimeVars, createScenes, runCountdown } from "./scenes.js";
 import { SFX, ctx, sfx } from "./sound.js";
 
@@ -32,7 +34,8 @@ const watch = (path, fn) => onValue(R(path), s => fn(s.val()));
 const tdot = p => teamsOn ? dot(teams, p) : "";
 let lastW = null, lastOpen = false, firstStart = true;
 
-watch("board", v => { board = v ? norm(v) : { categories: [] }; render(); });
+const sessMount = createSessionMount("display", $("gsess"), () => ({ ...C, sfx }));
+watch("board", v => { board = v ? norm(v) : { categories: [] }; sessMount(board); render(); });
 watch("players", v => { players = v || {}; render(); });
 watch("clue", v => { clue = v; render(); });
 watch("media", v => { media = v || {}; render(); });
