@@ -1,6 +1,9 @@
 // Guess Who: the host's section of host.html.
-//   1) "My play area": the same screen the players have, so the host can play too (join with one click)
-//   2) "Host controls": start the game, next round, approve the players who guessed (points = players - guessers before them)
+//   1) "My play area" (in the page): the same screen the players have, so the host can play too (join with one click)
+//   2) the host controls (in the floating bar at the bottom, where the other modes keep theirs): start the game, next round,
+//      approve the players who guessed (points = players - guessers before them)
+// The host is also a player, so what would spoil their own guess is never shown to them: other players' images before the game
+// starts, and the image they themselves are guessing.
 import { esc, arr, setHtml, nextNum } from "../ui.js";
 import { startGame, pointsFor, readyIds } from "./guess-logic.js";
 import phone from "./guess-phone.js";
@@ -11,8 +14,9 @@ export default {
   mount(el, env) {
     const { R, onValue, set, push, runTransaction, get, room } = env;
     let players = {}, S = {}, busy = false, unPhone = null, playing = null;
-    el.innerHTML = `<section class="card"><h2>My play area</h2><div id="ghPlay"></div></section><section class="card"><h2>Host controls</h2><div id="ghCtl"></div></section>`;
-    const playBox = el.querySelector("#ghPlay"), ctl = el.querySelector("#ghCtl"), key = "pid-" + room;   // same key as play.html, so this browser remembers who the host is
+    el.innerHTML = `<section class="card"><h2>My play area</h2><div id="ghPlay"></div></section>`;
+    const ctl = env.dock; ctl.hidden = false;
+    const playBox = el.querySelector("#ghPlay"), key = "pid-" + room;   // same key as play.html, so this browser remembers who the host is
     const getPid = () => localStorage.getItem(key);
 
     // ----- the host as a player -----
@@ -32,24 +36,25 @@ export default {
 
     // ----- host controls -----
     function render() {
-      const phase = S.phase || "lobby", images = S.images || {}, assign = S.assign || {}, rev = S.revealed || {};
+      const phase = S.phase || "lobby", images = S.images || {}, assign = S.assign || {}, rev = S.revealed || {}, mine = getPid();
       const order = arr(S.order).filter(id => players[id]), n = S.n || order.length, got = Object.keys(rev).length;
       const nameOf = id => esc(players[id]?.name || "?");
-      let h = "";
+      let top, cards;
       if (phase === "lobby") {
         const all = Object.entries(players).sort((a, b) => a[1].num - b[1].num), ready = readyIds(players, images).length;
-        h = `<div class="gh-row"><span class="g-pill">Lobby</span><span>${ready} of ${all.length} players have submitted an image</span></div>
-          <div class="gh-list">${all.map(([id, p]) => `<div class="gh-p${images[id] ? " got" : ""}">${thumb(images[id])}<span class="n">${esc(p.name)}</span><span class="small">${images[id] ? "image submitted" : "waiting…"}</span>${images[id] ? `<button class="bad tiny" data-a="clear" data-id="${id}">Clear image</button>` : ""}</div>`).join("") || '<p class="small">No players yet. Players scan the QR code.</p>'}</div>
-          <div class="gh-row"><button data-a="start"${ready < 2 ? " disabled" : ""}>Start game (${ready} playing)</button></div>`;
+        top = `<span class="g-pill">Lobby</span><span>${ready} of ${all.length} players ready</span><button data-a="start"${ready < 2 ? " disabled" : ""}>Start game (${ready} playing)</button>`;
+        // other players' images stay hidden from the host (who is playing too): only whether they have submitted
+        cards = all.map(([id, p]) => `<div class="gh-p${images[id] ? " got" : ""}"><span class="n">${esc(p.name)}</span><span class="small">${images[id] ? "image submitted ✓" : "waiting…"}</span>${images[id] ? `<button class="bad tiny" data-a="clear" data-id="${id}">Clear</button>` : ""}</div>`).join("") || '<p class="small">No players yet. Players scan the QR code.</p>';
       } else {
         const last = Object.entries(rev).sort((a, b) => b[1].rank - a[1].rank)[0]?.[0], next = pointsFor(n, got);
-        h = `<div class="gh-row"><span class="g-pill">${phase === "done" ? "Game over" : "Round " + (S.round || 1)}</span><span>Guessed ${got} of ${n}</span>${phase === "playing" ? `<button data-a="next">Next round ▸</button><button class="bad" data-a="end">End game</button>` : ""}</div>
-          <div class="gh-list">${order.map(id => { const r = rev[id], src = images[assign[id]];
-            return `<div class="gh-p${r ? " got" : ""}"><span class="n">${nameOf(id)}</span>${thumb(src)}<span class="small">is guessing ${nameOf(assign[id])}'s image</span>` + (r
+        top = `<span class="g-pill">${phase === "done" ? "Game over" : "Round " + (S.round || 1)}</span><span>Guessed ${got} of ${n}</span>${phase === "playing" ? `<button data-a="next">Next round ▸</button><button class="bad" data-a="end">End game</button>` : ""}`;
+        cards = order.map(id => { const r = rev[id], me = id === mine;
+          return `<div class="gh-p${r ? " got" : ""}${me ? " me" : ""}">` + (me ? `<div class="gframe sm empty">?</div>` : thumb(images[assign[id]])) +
+            `<div class="gh-info"><span class="n">${nameOf(id)}${me ? " (you)" : ""}</span><span class="small">${me ? "your image stays hidden" : "guessing " + nameOf(assign[id]) + "'s image"}</span></div>` + (r
               ? `<b class="gh-ok">✓ #${r.rank} · +${r.pts}</b>${id === last ? `<button class="bad tiny" data-a="undo" data-id="${id}">Undo</button>` : ""}`
-              : `<button class="good" data-a="approve" data-id="${id}">Approve guess · +${next}</button>`) + `</div>`; }).join("")}</div>`;
+              : `<button class="good" data-a="approve" data-id="${id}">Approve · +${next}</button>`) + `</div>`; }).join("");
       }
-      setHtml(ctl, h + `<div class="gh-row"><button class="bad tiny" data-a="reset">Reset game</button><span class="small">Reset clears the images and the game. Scores stay (use New game to clear them).</span></div>`);
+      setHtml(ctl, `<div class="gh-top"><h2>Guess Who</h2>${top}<span class="gh-gap"></span><button class="bad tiny" data-a="reset" title="Clears the images and the game. Scores stay (use New game to clear them).">Reset game</button></div><div class="gh-grid">${cards}</div>`);
     }
 
     ctl.onclick = async e => {
@@ -94,6 +99,6 @@ export default {
     };
 
     const offs = [onValue(R("players"), s => { players = s.val() || {}; syncPlay(); render(); }), onValue(R("guess"), s => { S = s.val() || {}; render(); })];
-    return () => { offs.forEach(f => f()); unPhone?.(); };
+    return () => { offs.forEach(f => f()); unPhone?.(); ctl.innerHTML = ""; ctl._html = ""; ctl.hidden = true; };
   },
 };
