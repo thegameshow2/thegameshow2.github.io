@@ -39,6 +39,7 @@
   </div>
   <div id="pv" class="items"></div>
  </div>
+ <div id="sessDock" class="card dockses" hidden></div>   <!-- a session mode (Guess Who) draws its host controls here, instead of the clue controls -->
 </div>
 </div>
 </div>
@@ -82,7 +83,7 @@ async function syncRoom() {
 
 // ----- boards -----
 const builtin = id => String(id).startsWith("builtin:") ? MODES[String(id).slice(8)] : null;   // modes with no editor content (Guess Who) are always in the list
-const sessMount = createSessionMount("host", $("sess"), () => ({ ...C }));
+const sessMount = createSessionMount("host", $("sess"), () => ({ ...C, dock: $("sessDock") }));
 const useBoard = () => { board = builtin(boardId) ? norm(builtin(boardId).blank()) : lib[boardId] ? norm(lib[boardId]) : { categories: [] }; $("sess").hidden = !sessMount(board); render(); };
 // redraws the board list. Your current choice in the dropdown is kept, unless `follow` is set (another window loaded a board: follow it)
 const fillBoards = follow => { const keep = $("boards").value; setHtml($("boards"), Object.entries(lib).map(([k, b]) => `<option value="${k}" ${k === boardId ? "selected" : ""}>${esc(b.name || "Untitled")}${modeOf(b).tag}</option>`).join("") + Object.values(MODES).filter(m => m.builtin).map(m => `<option value="builtin:${m.id}" ${"builtin:" + m.id === boardId ? "selected" : ""}>${m.label}${m.tag}</option>`).join("")); const want = follow ? boardId : keep; if (want && [...$("boards").options].some(o => o.value === want)) $("boards").value = want; };
@@ -188,8 +189,8 @@ function renderClue() {
 }
 const renderBoard = () => paintBoard($("board"), board, used, true, !!clue);
 function renderPlayers() {
-  setHtml($("players"), Object.entries(players).sort(byNum).map(([id, p]) =>
-    `<div class="p${id === buzz.winner ? " hot" : ""}"><b>#${p.num}</b><span class="n">${tdot(p)}${esc(p.name)}</span><span class="s">${p.score}</span><button data-a="-" data-id="${id}">−</button><button data-a="+" data-id="${id}">+</button><button data-a="x" data-id="${id}" class="bad">✕</button></div>`).join(""));
+  setHtml($("players"), Object.entries(players).sort(byNum).map(([id, p], i) =>
+    `<div class="p${id === buzz.winner ? " hot" : ""}"><b>#${i + 1}</b><span class="n">${tdot(p)}${esc(p.name)}</span><span class="s">${p.score}</span><button data-a="-" data-id="${id}">−</button><button data-a="+" data-id="${id}">+</button><button data-a="x" data-id="${id}" class="bad">✕</button></div>`).join(""));
 }
 
 // ----- scoring -----
