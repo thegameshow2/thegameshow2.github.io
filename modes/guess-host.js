@@ -15,7 +15,10 @@ export default {
     const { R, onValue, set, push, runTransaction, get, room } = env;
     let players = {}, S = {}, busy = false, unPhone = null, playing = null;
     el.innerHTML = `<section class="card"><h2>My play area</h2><div id="ghPlay"></div></section>`;
-    const ctl = env.dock; ctl.hidden = false;
+    // the host controls live in host.html's floating bar (#sessDock); if an older host.html has no such element, draw them below the play area instead of crashing
+    let ctl = env.dock;
+    if (!ctl) { ctl = document.createElement("div"); ctl.className = "card dockses"; el.append(ctl); }
+    ctl.hidden = false;
     const playBox = el.querySelector("#ghPlay"), key = "pid-" + room;   // same key as play.html, so this browser remembers who the host is
     const getPid = () => localStorage.getItem(key);
 
