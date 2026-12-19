@@ -27,10 +27,10 @@ export default {
   header: clue => ({ h1: esc(clue.cat), h2: `${clue.value}` }),
   renderBoard(b, used, { host, lock }) {
     const cats = b.categories, rows = Math.max(0, ...cats.map(c => c.clues.length)), tag = host ? "button" : "div";
-    let html = cats.map(c => `<div class="cat">${esc(c.name)}</div>`).join("");
+    let html = cats.map((c, i) => `<div class="cat k${i % 5}">${esc(c.name)}</div>`).join("");   // k0..k4: a colour per category (themes may use it)
     for (let r = 0; r < rows; r++) cats.forEach((c, i) => {
       const q = c.clues[r], k = i + "-" + r, u = used[k];
-      html += q ? `<${tag} class="tile${u ? " used" : ""}"${host ? ` data-k="${k}"${u || lock ? " disabled" : ""}` : ""}>${u ? "" : q.value}</${tag}>` : "<div></div>";
+      html += q ? `<${tag} class="tile k${i % 5}${u ? " used" : ""}"${host ? ` data-k="${k}"${u || lock ? " disabled" : ""}` : ""}>${u ? "" : q.value}</${tag}>` : "<div></div>";
     });
     return { html, columns: `repeat(${cats.length || 1},1fr)` };
   },

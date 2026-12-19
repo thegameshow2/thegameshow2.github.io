@@ -52,7 +52,7 @@ export default {
         const k = i + "-" + r, u = used[k];
         return `<${tag} class="node${u ? " used" : ""}"${host ? ` data-k="${k}"${u || lock ? " disabled" : ""}` : ""}>${u && !cap ? "✓" : cap && q.name ? esc(q.name) : r + 1}</${tag}>`;
       }).join("");
-      return `<div class="rung"><div class="rt"><b>${esc(c.name)}</b><span><i class="gp">+${pts}</i> / <i class="rp">−${c.penalty ?? pts}</i></span></div><div class="rn">${nodes}</div></div>`;
+      return `<div class="rung k${i % 5}"><div class="rt"><b>${esc(c.name)}</b><span><i class="gp">+${pts}</i> / <i class="rp">−${c.penalty ?? pts}</i></span></div><div class="rn">${nodes}</div></div>`;
     }).join("") + `</div>`;
     return { html, className: "tiers" };
   },
