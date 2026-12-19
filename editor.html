@@ -1,19 +1,20 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Board Editor</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap"><script>document.documentElement.dataset.theme = localStorage.getItem("theme") || "purple"</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Barlow+Condensed:wght@600;700;800&family=Bitter:wght@400;600;700&family=DM+Sans:wght@400;500;700&family=Fira+Sans:wght@400;600;700&family=Gelasio:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;600;800&display=swap"><script>{ const t = localStorage.getItem("theme"); document.documentElement.dataset.theme = ["studio", "print", "majlis", "tabletop"].includes(t) ? t : "studio" }</script>
 <link rel="stylesheet" href="style.css"></head><body>
 <main class="wrap">
-<h1>Board Editor</h1>
+<header class="topbar"><h1>Board editor</h1><span class="sp"></span><a href="host.html">Back to the host panel</a></header>
 <section id="login" class="card center narrow" hidden></section>
 <div id="app" hidden>
  <div class="card">
   <div class="row"><select id="sel"></select><span id="newbtns"></span><button id="dup" class="bad">Duplicate</button><button id="del" class="bad">Delete</button></div>
-  <div class="row"><label class="small">Import JSON <input id="imp" type="file" accept=".json"></label><button id="exp" class="bad">Export</button><a href="host.html">← Host panel</a><button id="out" class="bad">Sign out</button></div>
+  <div class="row"><label class="small">Import a board file <input id="imp" type="file" accept=".json"></label><button id="exp" class="bad">Export</button><span class="sp grow"></span><button id="out" class="bad">Sign out</button></div>
  </div>
  <p id="fatal" class="status" hidden></p>
  <div id="ed" hidden>
+  <div class="edbar"><input id="bn" placeholder="Board name" aria-label="Board name"><span id="msg" class="msg"></span><button id="save" class="good" title="Ctrl+S">Save</button></div>
   <div class="card">
-   <div class="row"><input id="bn" class="grow" placeholder="Board name"><span id="opts" class="opts"></span><button id="save" class="good">Save</button><span id="msg" class="small"></span></div>
+   <div id="opts" class="opts"></div>
    <div class="row"><button id="cola" class="bad">Collapse all</button><button id="expa" class="bad">Expand all</button><span id="catadd"></span></div>
   </div>
   <div id="cats"></div>
@@ -27,7 +28,8 @@ import { set, push, remove, onValue, LIB, $, auth, signOut, hostLogin, esc, norm
 let lib = {}, id = null, cur = null, dirty = false, upK = null;   // lib: all boards · id/cur: the board being edited · dirty: unsaved edits
 
 // ----- unsaved-changes guard -----
-const touch = () => { dirty = true; $("msg").textContent = ""; };
+const touch = () => { dirty = true; $("msg").textContent = "Unsaved changes"; $("msg").className = "msg dirty"; };
+const saved = t => { $("msg").textContent = t; $("msg").className = "msg"; };
 const leave = () => !dirty || confirm("You have unsaved changes. Discard them?");
 addEventListener("beforeunload", e => { if (dirty) e.preventDefault(); });
 
@@ -43,7 +45,7 @@ function fill() {
 }
 async function add(b) {
   const n = push(LIB("boards")); await set(n, b);
-  id = n.key; cur = structuredClone(norm(b)); dirty = false; fill();
+  id = n.key; cur = structuredClone(norm(b)); dirty = false; saved(""); fill();
 }
 
 // ----- uploads: images shrunk to 1400px, audio up to 1.5 MB, stored as data URLs in library/media -----
@@ -114,12 +116,13 @@ function drawBoard() {
 }
 
 // ----- toolbar -----
-$("sel").onchange = () => { if (!leave()) { $("sel").value = id; return; } id = $("sel").value; cur = structuredClone(norm(lib[id])); dirty = false; draw(); };
+$("sel").onchange = () => { if (!leave()) { $("sel").value = id; return; } id = $("sel").value; cur = structuredClone(norm(lib[id])); dirty = false; saved(""); draw(); };
 $("newbtns").innerHTML = Object.values(MODES).filter(m => !m.builtin).map(m => `<button data-mode="${m.id}">New ${m.label}</button>`).join("");
 $("newbtns").onclick = e => { const m = MODES[e.target.dataset.mode]; if (m && leave()) add(m.blank()); };
 $("dup").onclick = () => cur && add({ ...structuredClone(cur), name: cur.name + " (copy)" });
 $("del").onclick = () => { if (id && confirm(`Delete "${cur.name}"?`)) remove(LIB(`boards/${id}`)); };
-$("save").onclick = () => set(LIB(`boards/${id}`), cur).then(() => { dirty = false; $("msg").textContent = "Saved ✓"; }).catch(e => $("msg").textContent = "Save failed: " + e.code);
+$("save").onclick = () => id && set(LIB(`boards/${id}`), cur).then(() => { dirty = false; saved("Saved ✓"); }).catch(e => saved("Save failed: " + e.code));
+addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); $("save").click(); } });   // Ctrl+S / Cmd+S saves
 $("out").onclick = () => signOut(auth);
 $("imp").onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
@@ -178,7 +181,7 @@ $("file").onchange = async e => {
   const [i, j, k] = upK.split("-").map(Number), cl = cur.categories[i].clues[j], it = k === undefined ? cl : cl.items[k], fld = k === undefined ? "media" : "v";
   try {
     const data = it.type === "image" ? await shrink(f) : await readAudio(f), m = push(LIB("media"));
-    await set(m, { data, name: f.name }); it[fld] = "db:" + m.key; draw(); touch(); $("msg").textContent = "Uploaded. Press Save.";
+    await set(m, { data, name: f.name }); it[fld] = "db:" + m.key; draw(); touch(); $("msg").textContent = "Uploaded. Press Save to keep it."; $("msg").className = "msg dirty";
   } catch (err) { alert(err.message || "Upload failed."); }
 };
 

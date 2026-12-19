@@ -4,7 +4,8 @@ import { getDatabase, get, ref, set, push, remove, onValue, runTransaction } fro
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { firebaseConfig } from "./config.js";
 
-import "./theme.js";   // the Theme: picker (top right) on every page
+import { applyTheme } from "./theme.js";
+export { THEMES, applyTheme } from "./theme.js";
 export * from "./ui.js";
 export * from "./modes/index.js";
 export { get, ref, set, push, remove, onValue, runTransaction, signOut };
@@ -21,6 +22,8 @@ export const room = cleanRoom(new URLSearchParams(location.search).get("room") |
 localStorage.setItem("room", room);
 export const R = path => ref(db, `rooms/${room}/${path}`);          // R("buzz") -> rooms/<room>/buzz
 export const LIB = path => ref(db, `library/${path}`);              // LIB("boards") -> library/boards (host only)
+// every page follows the room's theme (the host picks it)
+onValue(R("theme"), s => applyTheme(s.val()));
 
 // ----- host login (host.html and editor.html): fills #login, toggles #login / #app, calls onUser(user) once -----
 export function hostLogin(onUser) {

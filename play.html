@@ -1,25 +1,24 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Buzzer</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap"><script>document.documentElement.dataset.theme = localStorage.getItem("theme") || "purple"</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Barlow+Condensed:wght@600;700;800&family=Bitter:wght@400;600;700&family=DM+Sans:wght@400;500;700&family=Fira+Sans:wght@400;600;700&family=Gelasio:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;600;800&display=swap"><script>{ const t = localStorage.getItem("theme"); document.documentElement.dataset.theme = ["studio", "print", "majlis", "tabletop"].includes(t) ? t : "studio" }</script>
 <link rel="stylesheet" href="style.css"></head><body>
-<main class="wrap center">
- <h1>Buzzer</h1>
- <p id="rmv" class="small"></p>
- <div id="join" class="card" hidden>
-  <h2 id="jt">Enter your name</h2>
-  <div id="jf" class="row" style="justify-content:center"><input id="nm" maxlength="20" placeholder="Your name"><select id="tsel" hidden></select><button id="go">Join</button></div>
+<main class="wrap center phone">
+ <div class="ptop"><span id="rmv"></span><button id="switch" class="linkbtn" hidden>Not you?</button></div>
+ <div id="join" class="card join" hidden>
+  <h2 id="jt">Join the game</h2>
+  <div id="jf" class="row"><input id="nm" maxlength="20" placeholder="Your name" autocomplete="nickname" enterkeyhint="go"><select id="tsel" hidden></select><button id="go">Join</button></div>
   <p id="jm" class="status"></p>
-  <details class="small"><summary>Already on the list? Rejoin</summary><div id="pick" class="pick"></div></details>
+  <details class="small"><summary>Already playing on another phone? Pick your name</summary><div id="pick" class="pick"></div></details>
  </div>
  <div id="sess" class="gsess" hidden></div>   <!-- the game mode's own player screen (Guess Who) -->
  <div id="game" hidden>
-  <p id="who" class="status"><span id="wn"></span> · <span id="ws"></span> pts</p>
+  <div class="phead"><span id="wn" class="nm"></span><span id="ws" class="sc"></span></div>
+  <div class="pstate"><span id="ptag" class="ptag" hidden></span><span id="msg" class="pmsg"></span></div>
   <p id="clue" class="clue"></p>
   <div id="pclue" class="pclue" hidden></div>
   <div id="pboard" class="pboard" hidden><div id="pbrd" class="board"></div><div id="pscores"></div></div>
-  <button id="buzz" class="buzz">BUZZ</button>
-  <p id="msg" class="status"></p>
-  <button id="switch" class="bad">Not you?</button>
+  <button id="buzz" class="buzz">Buzz</button>
+  <div id="prank" class="prank" hidden></div>
  </div>
 </main>
 <button id="mute" class="mutebtn" aria-label="Sound on or off"></button>
@@ -37,7 +36,7 @@ import * as C from "./common.js";
 import { applyTimeVars, createScenes, runCountdown, countTo } from "./scenes.js";
 import { SFX, ctx, sfx } from "./sound.js";
 applyTimeVars();
-$("rmv").textContent = "Room: " + room;
+$("rmv").textContent = "Room " + room;
 const key = "pid-" + room, rkey = "req-" + room;   // localStorage: my player id / my pending join request
 let players = {}, buzz = {}, clue = null, teams = {}, teamsOn = false, note = "", media = {}, showClue = false, board = { categories: [] }, used = {}, showBoard = false;
 const watch = (path, fn) => onValue(R(path), s => fn(s.val()));
@@ -88,12 +87,12 @@ const sessMount = createSessionMount("phone", $("sess"), () => ({ ...C, sfx, get
 function render() {
   const me = localStorage.getItem(key), mine = players[me];
   const sess = !!mine && modeOf(board).kind === "session";   // a mode like Guess Who draws the whole player screen itself
-  $("join").hidden = !!mine; $("game").hidden = !mine || sess; $("sess").hidden = !sess;
+  $("join").hidden = !!mine; $("game").hidden = !mine || sess; $("sess").hidden = !sess; $("switch").hidden = !mine;
   sessMount(sess ? board : null);
   if (sess) return;
   if (!mine) {
     const pending = !!localStorage.getItem(rkey);
-    $("jf").hidden = pending; $("jt").textContent = pending ? "Request sent" : "Enter your name";
+    $("jf").hidden = pending; $("jt").textContent = pending ? "Request sent" : board.name ? "Join " + board.name : "Join the game";
     $("jm").textContent = pending ? "Waiting for the host to approve you…" : note;
     setHtml($("pick"), Object.keys(players).length ? Object.entries(players).sort(byNum).map(([id, p]) => `<button data-id="${id}">${esc(p.name)}</button>`).join("") : "<p>No players yet.</p>");
     return;
@@ -109,9 +108,20 @@ function render() {
   $("buzz").hidden = mirror; $("pboard").hidden = !mirror;
   if (mirror) { paintBoard($("pbrd"), board, used); setHtml($("pscores"), scoresHtml()); }
   $("buzz").disabled = !can;
-  $("msg").textContent = buzz.winner ? (buzz.winner === me ? "You buzzed first! 🎉" : `${players[buzz.winner]?.name || "Someone"} buzzed first`)
-    : out ? "You're locked out this question" : buzz.open ? "GO!" : "Wait for the host…";
+  $("msg").textContent = buzz.winner ? (buzz.winner === me ? "You buzzed first!" : `${players[buzz.winner]?.name || "Someone"} buzzed first`)
+    : out ? "You're out for this question" : buzz.open ? "Buzzers open" : clue ? "Get ready…" : "Waiting for the next clue";
+  $("msg").className = "pmsg" + (buzz.winner === me ? " me" : can ? " go" : "");
+  // the clue being played: category and value
+  $("ptag").hidden = !clue; if (clue) $("ptag").textContent = clue.cat + (clue.value != null ? " · " + clue.value : "");
+  // where I stand: rank, and how far behind the player above me
+  const ranked = Object.entries(players).sort((a, b) => b[1].score - a[1].score || a[1].num - b[1].num), at = ranked.findIndex(([id]) => id === me);
+  $("prank").hidden = ranked.length < 2 || mirror;
+  if (ranked.length > 1) {
+    const above = ranked[at - 1]?.[1], gap = above ? above.score - mine.score : 0;
+    setHtml($("prank"), `<span>You are <b>${ordinalOf(at + 1)}</b> of ${ranked.length}</span><span>${at === 0 ? "In the lead" : gap > 0 ? `${gap} behind ${esc(above.name)}` : `Tied with ${esc(above.name)}`}</span>`);
+  }
 }
+const ordinalOf = n => { const t = ["th", "st", "nd", "rd"], v = n % 100; return n + (t[(v - 20) % 10] || t[v] || t[0]); };
 // my score counts up or down when it changes (also for manual +/- from the host)
 let shownFor = null, shown = 0, anim = 0;
 function showScore(me, v) {

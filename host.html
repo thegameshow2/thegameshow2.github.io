@@ -1,9 +1,9 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Game Show · Host</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap"><script>document.documentElement.dataset.theme = localStorage.getItem("theme") || "purple"</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Barlow+Condensed:wght@600;700;800&family=Bitter:wght@400;600;700&family=DM+Sans:wght@400;500;700&family=Fira+Sans:wght@400;600;700&family=Gelasio:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;600;800&display=swap"><script>{ const t = localStorage.getItem("theme"); document.documentElement.dataset.theme = ["studio", "print", "majlis", "tabletop"].includes(t) ? t : "studio" }</script>
 <link rel="stylesheet" href="style.css"></head><body>
 <main class="wrap wide">
-<h1>Game Show · Host Panel</h1>
+<header class="topbar"><h1>Host panel</h1><span class="sp"></span><div id="themes" class="themepick" hidden></div></header>
 <section id="login" class="card center narrow" hidden></section>
 <div id="app" hidden>
 <div id="sess" hidden></div>   <!-- the game mode's own screens (Guess Who: my play area + host controls) -->
@@ -15,19 +15,19 @@
  <div class="row"><input id="tname" placeholder="Team name"><button id="tadd">Add team</button></div>
 </div>
 <div><h3>Players</h3>
- <div id="reqs"></div>
- <div class="row"><input id="name" placeholder="Player name"><select id="pteam" hidden></select><button id="add">Add player</button><button id="reset" class="bad">New game</button></div>
+ <div id="reqs" class="reqs"></div>
+ <div class="row"><input id="name" class="grow" placeholder="Add a player by name"><select id="pteam" hidden></select><button id="add">Add player</button></div>
  <div id="players"></div>
 </div>
 </div></section>
-<section class="card"><h2>Board</h2><div class="row"><select id="boards"></select><button id="load">Load board</button><a href="editor.html">Edit boards</a></div><div id="board" class="board"></div></section>
+<section class="card"><h2>Board</h2><div class="row"><select id="boards" class="grow"></select><button id="load">Load board</button><button id="reset" class="bad" title="Scores back to 0 and every tile unused">New game</button><a href="editor.html">Edit boards</a></div><p class="hint">Pick a tile to show its clue on the big screen.</p><div id="board" class="board"></div></section>
 
 <!-- floating control bar: always visible at the bottom centre; the QR box sits on its left -->
 <div id="dock" class="dock">
  <div class="card dockqr"><div id="qr"></div><div class="qrside"><h2>Scan to join</h2><a id="disp" target="_blank">Open big screen ↗</a><p class="small">Room <b id="rm"></b> <button id="chg" class="bad tiny">Change</button></p><p id="link" class="small"></p></div></div>
  <div class="card dockmain">
   <div class="dm-info"><h2>Current clue</h2><div id="clue" class="clue"></div><div id="ans" class="small"></div><div id="status" class="status">Locked</div></div>
-  <div class="dm-actions"><button id="open">Open buzzers</button><button id="right" class="good">Correct +</button><button id="wrong" class="bad">Wrong −</button><button id="skip">Skip</button><button id="next">Next clue ▸</button><button id="replay" class="bad">🔊 Replay</button><button id="cancel" class="bad">Cancel</button></div>
+  <div class="dm-actions"><button id="open">Open buzzers<kbd>O</kbd></button><button id="right" class="good">Correct<kbd>C</kbd></button><button id="wrong" class="bad">Wrong<kbd>W</kbd></button><button id="skip">Skip<kbd>S</kbd></button><button id="next">Next clue<kbd>N</kbd></button><button id="replay" class="bad">🔊 Replay<kbd>R</kbd></button><button id="cancel" class="bad">Cancel<kbd>Esc</kbd></button></div>
   <div class="dm-opts">
    <label class="chip"><span>Reward</span><input id="val" class="num" type="number" value="200" step="50"></label>
    <label class="chip"><span>Penalty</span><input id="pen" class="num" type="number" value="200" step="50"></label>
@@ -48,6 +48,7 @@
 <script type="module">
 import { get, set, push, remove, onValue, runTransaction, R, LIB, $, room, cleanRoom, esc, norm, arr, worth, penaltyOf, answerOf, modeOf, publicBoard, parseKey, byNum, nextNum, setHtml, paintBoard, audioHtml, bindAudio, dot, TEAM_COLORS, BUZZ_DELAY, hostLogin, MODES, createSessionMount } from "./common.js";
 import * as C from "./common.js";
+import { THEMES, DEFAULT_THEME } from "./theme.js";
 const watch = (path, fn) => onValue(R(path), s => fn(s.val()));
 
 // ----- live data -----
@@ -86,11 +87,19 @@ const builtin = id => String(id).startsWith("builtin:") ? MODES[String(id).slice
 const sessMount = createSessionMount("host", $("sess"), () => ({ ...C, dock: $("sessDock") }));
 const useBoard = () => { board = builtin(boardId) ? norm(builtin(boardId).blank()) : lib[boardId] ? norm(lib[boardId]) : { categories: [] }; $("sess").hidden = !sessMount(board); render(); };
 // redraws the board list. Your current choice in the dropdown is kept, unless `follow` is set (another window loaded a board: follow it)
-const fillBoards = follow => { const keep = $("boards").value; setHtml($("boards"), Object.entries(lib).map(([k, b]) => `<option value="${k}" ${k === boardId ? "selected" : ""}>${esc(b.name || "Untitled")}${modeOf(b).tag}</option>`).join("") + Object.values(MODES).filter(m => m.builtin).map(m => `<option value="builtin:${m.id}" ${"builtin:" + m.id === boardId ? "selected" : ""}>${m.label}${m.tag}</option>`).join("")); const want = follow ? boardId : keep; if (want && [...$("boards").options].some(o => o.value === want)) $("boards").value = want; };
+let picked = false;   // the host chose something in the dropdown themselves (otherwise it shows the loaded board)
+$("boards").addEventListener("change", () => picked = true);
+const fillBoards = follow => { const keep = picked ? $("boards").value : boardId; setHtml($("boards"), Object.entries(lib).map(([k, b]) => `<option value="${k}" ${k === boardId ? "selected" : ""}>${esc(b.name || "Untitled")}${modeOf(b).tag}</option>`).join("") + Object.values(MODES).filter(m => m.builtin).map(m => `<option value="builtin:${m.id}" ${"builtin:" + m.id === boardId ? "selected" : ""}>${m.label}${m.tag}</option>`).join("")); const want = follow ? boardId : keep; if (want && [...$("boards").options].some(o => o.value === want)) $("boards").value = want; };
 const pubBoard = b => set(R("board"), publicBoard(b));
 watch("boardId", v => { boardId = v; fillBoards(true); useBoard(); });
+// ----- room theme: picked here, followed by the big screen and every phone -----
+const paintThemes = () => { const t = document.documentElement.dataset.theme; $("themes").querySelectorAll("[data-t]").forEach(b => b.classList.toggle("on", b.dataset.t === t)); };
+$("themes").innerHTML = "<span>Theme</span>" + THEMES.map(([k, name]) => `<button data-t="${k}" title="Use ${name} on every screen in this room"><i class="${k}"></i>${name}</button>`).join("");
+$("themes").onclick = e => { const t = e.target.closest("[data-t]")?.dataset.t; if (t) set(R("theme"), t); };
+addEventListener("themechange", paintThemes); paintThemes();
 hostLogin(() => {
   syncRoom();
+  $("themes").hidden = false;
   onValue(LIB("boards"), s => { lib = s.val() || {}; fillBoards(); useBoard(); if (boardId && lib[boardId]) pubBoard(norm(lib[boardId])); });   // edits in the editor reach the display
 });
 $("load").onclick = async () => {
@@ -162,16 +171,25 @@ $("teamlist").onchange = e => { const { r, id } = e.target.dataset; if (r === "t
 // ----- join requests from phones -----
 watch("requests", v => {
   reqs = v || {};
-  setHtml($("reqs"), Object.entries(reqs).filter(([, q]) => !q.status).map(([id, q]) =>
-    `<div class="p"><span class="n">${tdot({ team: q.team })}${esc(q.name)} wants to join</span><button class="good" data-r="ok" data-id="${id}">Approve</button><button class="bad" data-r="no" data-id="${id}">Deny</button></div>`).join(""));
+  const open = Object.entries(reqs).filter(([, q]) => !q.status);
+  setHtml($("reqs"), open.map(([id, q]) =>
+    `<div class="p"><span class="n">${tdot({ team: q.team })}${esc(q.name)} wants to join</span><button class="good" data-r="ok" data-id="${id}">Approve</button><button class="bad" data-r="no" data-id="${id}">Deny</button></div>`).join("")
+    + (open.length > 1 ? `<div class="row"><button class="good" data-r="all">Approve all ${open.length}</button></div>` : ""));
 });
 $("reqs").onclick = e => {
-  const { r, id } = e.target.dataset, q = reqs[id]; if (!r || !q) return;
-  if (r === "ok") {
-    const p = push(R("players"), { name: q.name, num: nextNum(players), score: 0, team: q.team || null });
-    set(R("requests/" + id), { ...q, status: "approved", pid: p.key });
-  } else set(R("requests/" + id), { ...q, status: "denied" });
+  const { r, id } = e.target.dataset;
+  if (r === "all") { Object.entries(reqs).filter(([, q]) => !q.status).forEach(([k]) => approve(k)); return; }
+  if (r === "ok") approve(id); else if (r === "no" && reqs[id]) set(R("requests/" + id), { ...reqs[id], status: "denied" });
 };
+// numbers go up one by one even when several requests are approved in the same moment
+function approve(id) {
+  const q = reqs[id]; if (!q || q.status) return;
+  {
+    const num = Math.max(nextNum(players), (approve.last || 0) + 1); approve.last = num; clearTimeout(approve.t); approve.t = setTimeout(() => approve.last = 0, 1500);
+    const p = push(R("players"), { name: q.name, num, score: 0, team: q.team || null });
+    q.status = "approved"; set(R("requests/" + id), { ...q, pid: p.key });
+  }
+}
 
 // ----- rendering -----
 function render() { renderStatus(); renderClue(); renderBoard(); renderPlayers(); }
@@ -190,7 +208,7 @@ function renderClue() {
 const renderBoard = () => paintBoard($("board"), board, used, true, !!clue);
 function renderPlayers() {
   setHtml($("players"), Object.entries(players).sort(byNum).map(([id, p], i) =>
-    `<div class="p${id === buzz.winner ? " hot" : ""}"><b>#${i + 1}</b><span class="n">${tdot(p)}${esc(p.name)}</span><span class="s">${p.score}</span><button data-a="-" data-id="${id}">−</button><button data-a="+" data-id="${id}">+</button><button data-a="x" data-id="${id}" class="bad">✕</button></div>`).join(""));
+    `<div class="p${id === buzz.winner ? " hot" : ""}"><b>#${i + 1}</b><span class="n">${tdot(p)}${esc(p.name)}</span><span class="s">${p.score}</span><button class="bad" data-a="-" data-id="${id}" title="Take ${num("val")} points">−${num("val")}</button><button class="bad" data-a="+" data-id="${id}" title="Give ${num("val")} points">+${num("val")}</button><button data-a="x" data-id="${id}" class="bad">✕</button></div>`).join(""));
 }
 
 // ----- scoring -----
@@ -252,6 +270,14 @@ $("reset").onclick = () => {
   Object.keys(players).forEach(id => set(R(`players/${id}/score`), 0));
 };
 bindAudio($("pv"));
+$("val").addEventListener("input", renderPlayers);   // the +/− buttons show the amount they give
+// keyboard shortcuts for the clue controls (not while typing in a box)
+addEventListener("keydown", e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest("input, textarea, select") || document.body.dataset.session) return;
+  const id = { o: "open", c: "right", w: "wrong", s: "skip", n: "next", r: "replay", escape: "cancel" }[e.key.toLowerCase()];
+  const b = id && $(id); if (!b || b.hidden || b.disabled) return;
+  e.preventDefault(); b.click(); b.animate([{ transform: "scale(.94)" }, { transform: "none" }], 160);
+});
 // the page keeps room under its content for the floating control bar, whatever size the bar is
 new ResizeObserver(() => document.documentElement.style.setProperty("--dock-h", $("dock").offsetHeight + 28 + "px")).observe($("dock"));
 </script></body></html>
