@@ -1,4 +1,4 @@
-// Room themes. The host picks one on the host panel; it is saved in rooms/<room>/theme and every screen in the room
+// Room themes. The host picks one on the host panel; it is saved in games/<room>/theme and every screen in the room
 // (big screen, phones, host, editor) follows it, so the whole game looks the same everywhere.
 // Each theme is a block of CSS variables plus a few signature details in style.css (search for data-theme="...").
 // Every page's <head> also applies the last theme this device saw, so there is no flash of the wrong theme on load.

@@ -463,6 +463,22 @@ body.reacts .mutebtn span { display: none }
 @keyframes rxpop { from { transform: scale(0) rotate(12deg) } to { transform: none } }
 .mutebtn.off { background: rgb(var(--ink) / 0.2); color: var(--text); box-shadow: inset 0 0 0 2px var(--no) }
 
+/* ----- home: join, create or host a room ----- */
+.home { max-width: 900px }
+.hometop { padding: 5vh 0 3vh }
+.hometop h1 { font-size: clamp(2.8rem, 9vw, 5rem); margin: 0 }
+.hometop p { margin: 10px 0 0; font-size: 1.15rem; color: var(--muted) }
+.homecols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start }
+.homecard h2 { font-size: 1.5rem; margin: 0 0 14px }
+.homecard label { display: block; margin-bottom: 14px; font-size: .9rem; font-weight: 600 }
+.homecard label input { display: block; width: 100%; margin-top: 6px; padding: 13px; font-size: 1.1rem }
+.homecols button { width: 100%; padding: 13px; font-size: 1.1rem }
+.homeerr { margin: 10px 0 0; color: var(--no); font-weight: 600 }
+.homeerr:empty { display: none }
+.homehost { margin-top: 18px }
+.homemine a { font-size: 1rem; padding: 6px 16px; margin: 0 8px 10px 0; text-decoration: none }
+@media (max-width: 700px) { .homecols { grid-template-columns: 1fr } }
+
 /* ----- editor ----- */
 .edbar { position: sticky; top: 0; z-index: 10; margin: 0 -20px 16px; padding: 12px 20px; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; background: var(--dock-bg); border-bottom: var(--panel-border); box-shadow: 0 8px 24px #0002 }
 .edbar #bn { flex: 1; min-width: 200px; font-weight: 700; font-size: 1.1rem }

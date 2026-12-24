@@ -20,11 +20,11 @@
  <div id="players"></div>
 </div>
 </div></section>
-<section class="card"><h2>Board</h2><div class="row"><select id="boards" class="grow"></select><button id="load">Load board</button><button id="reset" class="bad" title="Scores back to 0 and every tile unused">New game</button><button id="hard" class="bad danger" title="Removes every player, their points, and all images and links they submitted">Hard reset</button><a href="editor.html">Edit boards</a></div><p class="hint">Pick a tile to show its clue on the big screen.</p><div id="board" class="board"></div></section>
+<section class="card"><h2>Board</h2><div class="row"><select id="boards" class="grow"></select><button id="load">Load board</button><button id="reset" class="bad" title="Scores back to 0 and every tile unused">New game</button><button id="hard" class="bad danger" title="Removes every player, their points, and all images and links they submitted">Hard reset</button><a id="edit" href="editor.html">Edit boards</a></div><p class="hint">Pick a tile to show its clue on the big screen.</p><div id="board" class="board"></div></section>
 
 <!-- floating control bar: always visible at the bottom centre; the QR box sits on its left -->
 <div id="dock" class="dock">
- <div class="card dockqr"><div id="qr"></div><div class="qrside"><h2>Scan to join</h2><a id="disp" target="_blank">Open big screen ↗</a><p class="small">Room <b id="rm"></b> <button id="chg" class="bad tiny">Change</button></p><p id="link" class="small"></p></div></div>
+ <div class="card dockqr"><div id="qr"></div><div class="qrside"><h2>Scan to join</h2><a id="disp" target="_blank">Open big screen ↗</a><p class="small">Room <b id="rm"></b> <button id="chg" class="bad tiny" title="Create or open another room">Switch</button></p><p id="link" class="small"></p></div></div>
  <div class="card dockmain">
   <div class="dm-info"><h2>Current clue</h2><div id="clue" class="clue"></div><div id="ans" class="small"></div><div id="status" class="status">Locked</div></div>
   <div class="dm-actions"><button id="open">Open buzzers<kbd>O</kbd></button><button id="right" class="good">Correct<kbd>C</kbd></button><button id="wrong" class="bad">Wrong<kbd>W</kbd></button><button id="skip">Skip<kbd>S</kbd></button><button id="next">Next clue<kbd>N</kbd></button><button id="replay" class="bad">🔊 Replay<kbd>R</kbd></button><button id="cancel" class="bad">Cancel<kbd>Esc</kbd></button></div>
@@ -46,7 +46,7 @@
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script type="module">
-import { get, set, push, remove, onValue, runTransaction, R, LIB, $, room, cleanRoom, esc, norm, arr, worth, penaltyOf, answerOf, modeOf, publicBoard, parseKey, byNum, nextNum, setHtml, paintBoard, audioHtml, bindAudio, dot, pickerOf, TEAM_COLORS, BUZZ_DELAY, hostLogin, MODES, createSessionMount } from "./common.js";
+import { get, set, push, remove, onValue, runTransaction, R, LIB, $, room, esc, norm, arr, worth, penaltyOf, answerOf, modeOf, publicBoard, parseKey, byNum, nextNum, setHtml, paintBoard, audioHtml, bindAudio, dot, pickerOf, TEAM_COLORS, BUZZ_DELAY, hostLogin, MODES, createSessionMount } from "./common.js";
 import * as C from "./common.js";
 import { THEMES, DEFAULT_THEME } from "./theme.js";
 const watch = (path, fn) => onValue(R(path), s => fn(s.val()));
@@ -71,16 +71,8 @@ catch (e) { $("qr").textContent = "QR failed: " + e.message; }
 $("link").textContent = joinUrl;
 $("disp").href = new URL("index.html?room=" + room, location.href).href;
 $("rm").textContent = room;
-$("chg").onclick = () => {
-  const n = prompt("Room code (letters and numbers). Leave blank for a new random room:", room); if (n === null) return;
-  location.href = "host.html?room=" + (cleanRoom(n) || Math.random().toString(36).slice(2, 7));
-};
-// every host window follows the same room, so windows can't drift into separate games
-async function syncRoom() {
-  const saved = (await get(LIB("room"))).val();
-  if (!new URLSearchParams(location.search).has("room") && saved && saved !== room) location.replace("host.html?room=" + saved);
-  else set(LIB("room"), room);
-}
+$("chg").onclick = () => location.href = "home.html";
+$("edit").href = "editor.html?room=" + room;
 
 // ----- boards -----
 const builtin = id => String(id).startsWith("builtin:") ? MODES[String(id).slice(8)] : null;   // modes with no editor content (Guess Who) are always in the list
@@ -98,7 +90,6 @@ $("themes").innerHTML = "<span>Theme</span>" + THEMES.map(([k, name]) => `<butto
 $("themes").onclick = e => { const t = e.target.closest("[data-t]")?.dataset.t; if (t) set(R("theme"), t); };
 addEventListener("themechange", paintThemes); paintThemes();
 hostLogin(() => {
-  syncRoom();
   $("themes").hidden = false;
   onValue(LIB("boards"), s => { lib = s.val() || {}; fillBoards(); useBoard(); if (boardId && lib[boardId]) pubBoard(norm(lib[boardId])); });   // edits in the editor reach the display
 });
@@ -237,7 +228,7 @@ $("replay").onclick = () => clue && set(R("clue/play"), Date.now());
 $("ans").onclick = () => { showAns = !showAns; renderClue(); };
 
 // ----- picking a tile -----
-// copy the uploaded media a clue needs from the host-only library into the room (the display can't read the library)
+// copy the uploaded media a clue needs from the room's host-only vault into the game (the display can't read the vault)
 const pub = its => Promise.all(its.filter(i => i.type !== "text" && i.v?.startsWith("db:")).map(async i => {
   const k = i.v.slice(3), d = (await get(LIB(`media/${k}`))).val()?.data;
   if (d) await set(R("media/" + k), d);
@@ -273,7 +264,7 @@ $("reset").onclick = () => {
   set(R("used"), null); set(R("clue"), null); set(R("buzz"), { open: false }); set(R("start"), Date.now()); set(R("guess"), null); set(R("picker"), null);
   Object.keys(players).forEach(id => set(R(`players/${id}/score`), 0));
 };
-// start over with an empty room. Teams, the loaded board, the theme and the board library stay.
+// start over with an empty room. Teams, the loaded board, the theme and the room's boards stay.
 $("hard").onclick = () => {
   if (!confirm("HARD RESET this room?\n\nThis removes every player, all points, and every image, photo and link they submitted. Everyone has to join again.\n\nYour boards, teams and theme stay. This cannot be undone.")) return;
   set(R("buzz"), { open: false });

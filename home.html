@@ -1,0 +1,57 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Game Show</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Barlow+Condensed:wght@600;700;800&family=Bitter:wght@400;600;700&family=DM+Sans:wght@400;500;700&family=Fira+Sans:wght@400;600;700&family=Gelasio:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;600;800&display=swap"><script>{ const t = localStorage.getItem("theme"); document.documentElement.dataset.theme = ["studio", "print", "majlis", "tabletop"].includes(t) ? t : "studio" }</script>
+<link rel="stylesheet" href="style.css"></head><body>
+<main class="wrap home">
+<header class="hometop"><h1>Game Show</h1><p>Run a live quiz on the big screen. Players buzz in from their phones.</p></header>
+<div class="homecols">
+ <form id="join" class="card homecard">
+  <h2>Join a room</h2>
+  <label>Room code<input id="jc" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="20" placeholder="e.g. k7m2p"></label>
+  <button>Join</button>
+  <p id="jerr" class="homeerr" role="alert"></p>
+ </form>
+ <form id="create" class="card homecard">
+  <h2>Create a room</h2>
+  <label>Room code<input id="cc" name="username" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="20"></label>
+  <label>Host password<input id="cp" type="password" autocomplete="new-password" minlength="6" placeholder="At least 6 characters"></label>
+  <p class="small">Players don't need the password, they only scan the QR code. Keep it safe: it can't be reset.</p>
+  <button>Create room</button>
+  <p id="cerr" class="homeerr" role="alert"></p>
+ </form>
+</div>
+<section class="card homecard homehost">
+ <h2>Host a room you already made</h2>
+ <div id="mine" class="homemine"></div>
+ <form id="host" class="row"><input id="hc" class="grow" aria-label="Room code" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="20" placeholder="Room code"><button class="bad">Open host panel</button></form>
+ <p class="small">Rooms that nobody hosts for 14 days are deleted, with their boards.</p>
+</section>
+</main>
+<script type="module">
+import { $, esc, cleanRoom, roomExists, createRoom, myRooms, newCode, PASS_MIN } from "./common.js";
+
+$("cc").value = newCode();
+for (const id of ["jc", "cc", "hc"]) $(id).oninput = e => { const v = e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""); if (v !== e.target.value) e.target.value = v; };
+$("mine").innerHTML = myRooms().map(r => `<a class="g-chip" href="host.html?room=${esc(r)}">${esc(r)}</a>`).join("");
+
+// one click at a time; whatever goes wrong is written under the button
+const run = (form, err, job) => $(form).onsubmit = async e => {
+  e.preventDefault(); const b = e.target.querySelector("button"); if (b.disabled) return;
+  b.disabled = true; $(err).textContent = "";
+  try { await job(); } catch (x) { $(err).textContent = x.message; }
+  b.disabled = false;
+};
+run("join", "jerr", async () => {
+  const c = cleanRoom($("jc").value); if (!c) throw new Error("Type the room code shown on the big screen.");
+  if (!await roomExists(c)) throw new Error(`There is no room called "${c}". Check the code on the big screen.`);
+  location.href = "play.html?room=" + c;
+});
+run("create", "cerr", async () => {
+  const c = cleanRoom($("cc").value), p = $("cp").value;
+  if (c.length < 3) throw new Error("The room code needs at least 3 letters or numbers.");
+  if (p.length < PASS_MIN) throw new Error(`The password needs at least ${PASS_MIN} characters.`);
+  await createRoom(c, p);
+  location.href = "host.html?room=" + c;
+});
+$("host").onsubmit = e => { e.preventDefault(); const c = cleanRoom($("hc").value); if (c) location.href = "host.html?room=" + c; };
+</script></body></html>

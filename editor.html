@@ -3,12 +3,12 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Barlow+Condensed:wght@600;700;800&family=Bitter:wght@400;600;700&family=DM+Sans:wght@400;500;700&family=Fira+Sans:wght@400;600;700&family=Gelasio:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;600;800&display=swap"><script>{ const t = localStorage.getItem("theme"); document.documentElement.dataset.theme = ["studio", "print", "majlis", "tabletop"].includes(t) ? t : "studio" }</script>
 <link rel="stylesheet" href="style.css"></head><body>
 <main class="wrap">
-<header class="topbar"><h1>Board editor</h1><span class="sp"></span><a href="host.html">Back to the host panel</a></header>
+<header class="topbar"><h1>Board editor</h1><span class="sp"></span><a id="back" href="host.html">Back to the host panel</a></header>
 <section id="login" class="card center narrow" hidden></section>
 <div id="app" hidden>
  <div class="card">
   <div class="row"><select id="sel"></select><span id="newbtns"></span><button id="dup" class="bad">Duplicate</button><button id="del" class="bad">Delete</button></div>
-  <div class="row"><label class="small">Import a board file <input id="imp" type="file" accept=".json"></label><button id="exp" class="bad">Export</button><span class="sp grow"></span><button id="out" class="bad">Sign out</button></div>
+  <div class="row"><label class="small">Import a board file <input id="imp" type="file" accept=".json"></label><button id="exp" class="bad">Export</button><span class="sp grow"></span><button id="out" class="bad" title="This device will need the password to host this room again">Stop hosting on this device</button></div>
  </div>
  <p id="fatal" class="status" hidden></p>
  <div id="ed" hidden>
@@ -23,7 +23,7 @@
 </div>
 </main>
 <script type="module">
-import { set, push, remove, onValue, LIB, $, auth, signOut, hostLogin, esc, norm, setHtml, MODES, modeOf } from "./common.js";
+import { set, push, remove, onValue, LIB, $, room, stopHosting, hostLogin, esc, norm, setHtml, MODES, modeOf } from "./common.js";
 
 let lib = {}, id = null, cur = null, dirty = false, upK = null;   // lib: all boards · id/cur: the board being edited · dirty: unsaved edits
 
@@ -32,6 +32,8 @@ const touch = () => { dirty = true; $("msg").textContent = "Unsaved changes"; $(
 const saved = t => { $("msg").textContent = t; $("msg").className = "msg"; };
 const leave = () => !dirty || confirm("You have unsaved changes. Discard them?");
 addEventListener("beforeunload", e => { if (dirty) e.preventDefault(); });
+
+$("back").href = "host.html?room=" + room;
 
 // ----- board list -----
 hostLogin(() => onValue(LIB("boards"), s => { lib = s.val() || {}; fill(); }));
@@ -48,7 +50,7 @@ async function add(b) {
   id = n.key; cur = structuredClone(norm(b)); dirty = false; saved(""); fill();
 }
 
-// ----- uploads: images shrunk to 1400px, audio up to 1.5 MB, stored as data URLs in library/media -----
+// ----- uploads: images shrunk to 1400px, audio up to 1.5 MB, stored as data URLs in the room's vault (vault/<room>/media) -----
 const shrink = f => new Promise((res, rej) => {
   const im = new Image();
   im.onload = () => { const z = Math.min(1, 1400 / Math.max(im.width, im.height)), cv = document.createElement("canvas"); cv.width = im.width * z; cv.height = im.height * z; cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height); res(cv.toDataURL("image/jpeg", .75)); };
@@ -123,7 +125,7 @@ $("dup").onclick = () => cur && add({ ...structuredClone(cur), name: cur.name + 
 $("del").onclick = () => { if (id && confirm(`Delete "${cur.name}"?`)) remove(LIB(`boards/${id}`)); };
 $("save").onclick = () => id && set(LIB(`boards/${id}`), cur).then(() => { dirty = false; saved("Saved ✓"); }).catch(e => saved("Save failed: " + e.code));
 addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); $("save").click(); } });   // Ctrl+S / Cmd+S saves
-$("out").onclick = () => signOut(auth);
+$("out").onclick = () => { if (leave() && confirm("Stop hosting this room on this device? You need the room's password to host it again.")) { dirty = false; stopHosting(); } };
 $("imp").onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
   try { const j = JSON.parse(await f.text()); if (!j.categories) throw 0; await add({ ...j, name: j.name || f.name.replace(/\.json$/, "") }); }

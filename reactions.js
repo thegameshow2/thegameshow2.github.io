@@ -1,5 +1,5 @@
 // Reactions: players throw a small speech bubble (with a sound) at the big screen and at the other players' phones.
-// Stored at rooms/<room>/react/<playerId> = { k, t }: one record per player, overwritten by the next one, so nothing piles up.
+// Stored at games/<room>/react/<playerId> = { k, t }: one record per player, overwritten by the next one, so nothing piles up.
 // To add a reaction: add a line to REACTIONS (drawing inside the bubble, about x 20-100 and y 16-82) and a sound in sound.js.
 import { esc } from "./ui.js";
 

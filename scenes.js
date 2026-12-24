@@ -72,7 +72,7 @@ export function createScenes({ els, state, sfx = () => {}, onTimer = () => {}, o
     hideTimer(); sfx("timeout"); clearTimeout(toT); toEl.className = "to show";
     toT = setTimeout(() => { toEl.className = "to out"; toT = setTimeout(() => { toEl.className = "to"; }, TIME.fade); }, TIME.timeoutShow);
   }
-  // feed it every value of rooms/<room>/timer
+  // feed it every value of games/<room>/timer
   const timerUpdate = v => {
     const tok = ++tmLive, first = firstTimer; firstTimer = false;
     if (!v) return hideTimer();
@@ -82,7 +82,7 @@ export function createScenes({ els, state, sfx = () => {}, onTimer = () => {}, o
   const hideTimeout = () => { clearTimeout(toT); toEl.className = "to"; };
 
   // ----- CORRECT / WRONG, then the leaderboard -----
-  // feed it every value of rooms/<room>/result
+  // feed it every value of games/<room>/result
   const onResult = r => {
     if (firstRes) { firstRes = false; lastRes = r?.t; return; }   // ignore whatever result was already there on page load
     if (!r || r.t === lastRes) return;

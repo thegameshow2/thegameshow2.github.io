@@ -8,7 +8,8 @@
   <h2 id="jt">Join the game</h2>
   <div id="jf" class="row"><input id="nm" maxlength="20" placeholder="Your name" autocomplete="nickname" enterkeyhint="go"><select id="tsel" hidden></select><button id="go">Join</button></div>
   <p id="jm" class="status"></p>
-  <details class="small"><summary>Already playing on another phone? Pick your name</summary><div id="pick" class="pick"></div></details>
+  <p id="jhome" hidden><a href="home.html">Enter another room code</a></p>
+  <details id="jd" class="small"><summary>Already playing on another phone? Pick your name</summary><div id="pick" class="pick"></div></details>
  </div>
  <div id="sess" class="gsess" hidden></div>   <!-- the game mode's own player screen (Guess Who) -->
  <div id="game" hidden>
@@ -40,9 +41,10 @@ import { watchReactions, createBubbles, reactionBar } from "./reactions.js";
 applyTimeVars();
 $("rmv").textContent = "Room " + room;
 const key = "pid-" + room, rkey = "req-" + room;   // localStorage: my player id / my pending join request
-let players = {}, buzz = {}, clue = null, teams = {}, teamsOn = false, note = "", media = {}, showClue = false, board = { categories: [] }, used = {}, showBoard = false, picker = null;
+let players = {}, buzz = {}, clue = null, teams = {}, teamsOn = false, note = "", media = {}, showClue = false, board = { categories: [] }, used = {}, showBoard = false, picker = null, exists = true;
 const watch = (path, fn) => onValue(R(path), s => fn(s.val()));
 watch("players", v => { players = v || {}; render(); });
+watch("created", v => { exists = !!v; render(); });
 let firstBuzz = true, lastWin = null, lastOpen = false;
 watch("buzz", v => {
   buzz = v || {};
@@ -99,6 +101,8 @@ function render() {
   sessMount(sess ? board : null);
   if (sess) return;
   if (!mine) {
+    $("jd").hidden = !exists; $("jhome").hidden = exists;
+    if (!exists) { $("jf").hidden = true; $("jt").textContent = "No room here"; $("jm").textContent = `There is no room called "${room}". Check the code on the big screen.`; return; }
     const pending = !!localStorage.getItem(rkey);
     $("jf").hidden = pending; $("jt").textContent = pending ? "Request sent" : board.name ? "Join " + board.name : "Join the game";
     $("jm").textContent = pending ? "Waiting for the host to approve you…" : note;

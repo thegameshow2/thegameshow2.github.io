@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Game Show</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Game Show</title><script>if (!new URLSearchParams(location.search).get("room")) location.replace("home.html")</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Barlow+Condensed:wght@600;700;800&family=Bitter:wght@400;600;700&family=DM+Sans:wght@400;500;700&family=Fira+Sans:wght@400;600;700&family=Gelasio:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;600;800&display=swap"><script>{ const t = localStorage.getItem("theme"); document.documentElement.dataset.theme = ["studio", "print", "majlis", "tabletop"].includes(t) ? t : "studio" }</script>
 <link rel="stylesheet" href="style.css"></head><body>
@@ -17,7 +17,7 @@
  <button id="snd" class="bad corner">🔊 Click once to enable sound</button>
  <button id="mute" class="bad corner" hidden>🔊</button>
  <aside class="scoreblock card"><h2>Scores</h2><div id="sb"></div></aside>
- <aside class="joinbox card"><h2>Scan to join</h2><div id="qr"></div><p class="small">or open the link and enter room <b id="rmv2"></b></p></aside>
+ <aside class="joinbox card"><h2>Scan to join</h2><div id="qr"></div><p class="small">or open <b id="site"></b> and enter room <b id="rmv2"></b></p></aside>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script type="module">
@@ -54,7 +54,7 @@ watch("buzz", v => {
 });
 watch("used", v => { used = v || {}; render(); if (!allDone()) { if (winOn) hideWinner(); } else setTimeout(maybeWinner, 1500); });
 watch("start", () => { if (firstStart) { firstStart = false; return; } sfx("start"); hideWinner(); });   // host pressed Load board / New game
-$("rmv").textContent = room; $("rmv2").textContent = room;
+$("rmv").textContent = room; $("rmv2").textContent = room; $("site").textContent = location.host;
 try { const q = qrcode(0, "M"); q.addData(new URL("play.html?room=" + room, location.href).href); q.make(); $("qr").innerHTML = q.createImgTag(6, 0); }   // players scan this to join
 catch (e) { $("qr").parentElement.hidden = true; }
 
