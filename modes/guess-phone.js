@@ -1,5 +1,5 @@
 // Guess Who: the player screen (phones, and the "My play area" on the host page).
-// mount(el, env) draws into `el`, listens to rooms/<room>/players, rooms/<room>/guess and rooms/<room>/guessCfg (subject + what
+// mount(el, env) draws into `el`, listens to games/<room>/players, games/<room>/guess and games/<room>/guessCfg (subject + what
 // players may submit), and returns an unmount function.
 // env: the page's common.js exports + { getPid(), sfx? }. Nothing here is specific to a page.
 import { esc, arr, setHtml } from "../ui.js";
@@ -130,6 +130,7 @@ export default {
       const save = () => {
         set(R(`guess/images/${pid}`), v);
         set(R(`guess/upAt/${pid}`), isUpload(v) ? Date.now() : null);   // uploads get a time stamp, so the host page can delete them later
+        if (isUpload(v)) set(env.ref(env.db, "uploads/" + env.room), env.serverTimestamp());   // ...or any other host page, if this room's host left
         editing = false; cand = null; closeModal(); render();
       };
       if (isText(v)) return save();

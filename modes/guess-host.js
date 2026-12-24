@@ -13,14 +13,12 @@ const HOUR = 3600e3;
 const ALLOW = [["both", "Images + text"], ["images", "Images only"], ["text", "Text only"]];
 
 // Photos uploaded from phones are stored inside the game, so they are deleted: when the game is reset (Reset game, New game,
-// Load board), 1 hour after the game ends, and in any case 3 hours after they were uploaded. This runs while a host page has
-// Guess Who open: the current room every few minutes, every room once when the page opens (old, forgotten rooms included).
+// Load board), 1 hour after the game ends, and in any case 3 hours after they were uploaded. This runs while the host page has
+// Guess Who open, every few minutes. Rooms whose host page was closed are cleaned by any other host page (tidy() in common.js).
 function expired(g, pid, now) { return isUpload(g?.images?.[pid]) && ((g.doneAt && now - g.doneAt > HOUR) || now - (g.upAt?.[pid] || 0) > 3 * HOUR); }
-async function sweep(env, rooms) {
-  const { ref, db, set } = env, now = Date.now();
-  for (const [rm, g] of rooms) for (const pid of Object.keys(g?.images || {})) if (expired(g, pid, now)) {
-    await set(ref(db, `rooms/${rm}/guess/images/${pid}`), null); await set(ref(db, `rooms/${rm}/guess/upAt/${pid}`), null);
-  }
+async function sweep({ R, set }, g) {
+  const now = Date.now();
+  for (const pid of Object.keys(g?.images || {})) if (expired(g, pid, now)) { await set(R(`guess/images/${pid}`), null); await set(R(`guess/upAt/${pid}`), null); }
 }
 
 export default {
@@ -118,9 +116,9 @@ export default {
     const inTurn = job => { queue = queue.then(job).catch(e => console.error(e)); };
 
     const offs = [onValue(R("players"), s => { players = s.val() || {}; syncPlay(); render(); }), onValue(R("guess"), s => { S = s.val() || {}; render(); }), onValue(R("guessCfg"), s => { cfg = s.val() || {}; render(); })];
-    // uploaded photos: clean every room once now, then this room every 5 minutes
-    get(env.ref(env.db, "rooms")).then(s => sweep(env, Object.entries(s.val() || {}).map(([k, r]) => [k, r?.guess]))).catch(e => console.warn("Photo clean-up skipped:", e.message));
-    const tick = setInterval(() => sweep(env, [[room, S]]).catch(() => {}), 5 * 60e3);
+    // uploaded photos: clean this room now, then every 5 minutes
+    get(R("guess")).then(s => sweep(env, s.val())).catch(e => console.warn("Photo clean-up skipped:", e.message));
+    const tick = setInterval(() => sweep(env, S).catch(() => {}), 5 * 60e3);
     return () => { offs.forEach(f => f()); clearInterval(tick); unPhone?.(); ctl.innerHTML = ""; ctl._html = ""; ctl.hidden = true; };
   },
 };

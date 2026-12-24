@@ -7,7 +7,7 @@ export const ordinal = n => { const s = ["th", "st", "nd", "rd"], v = n % 100; r
 // a link a player may submit as their image
 export const isUrl = s => /^https?:\/\/\S{4,1900}$/i.test(String(s || "").trim());
 
-// ----- what a player submits: rooms/<room>/guess/images/<playerId> holds ONE string -----
+// ----- what a player submits: games/<room>/guess/images/<playerId> holds ONE string -----
 //   "https://..."            an image link
 //   "data:image/jpeg;..."    a photo uploaded from the phone (shrunk first; deleted automatically, see guess-host.js)
 //   "text:Tom Cruise"        a text pick (a name, a word, a phrase)
