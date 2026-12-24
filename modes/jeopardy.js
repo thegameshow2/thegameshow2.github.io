@@ -5,6 +5,7 @@ const newClue = (n, type = "text") => ({ value: n * 200, type, question: "", ans
 
 export default {
   id: "jeopardy", label: "Jeopardy board", tag: "", catLabel: "category", entryLabel: "clue", options: [],
+  picker: true,                        // players take turns picking a tile: the screens show whose turn it is
   types: ["text", "image", "audio"],   // the kinds of clue the editor offers (radio buttons)
 
   // ----- data -----

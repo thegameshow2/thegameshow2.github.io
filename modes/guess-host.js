@@ -1,11 +1,11 @@
 // Guess Who: the host's section of host.html.
 //   1) "My play area" (in the page): the same screen the players have, so the host can play too (join with one click)
 //   2) the host controls (subject, what players may submit, (in the floating bar at the bottom, where the other modes keep theirs): start the game, next round,
-//      approve the players who guessed (points = players - guessers before them)
+//      approve the players who guessed (points = players - earlier rounds with a guess; same round = same points)
 // The host is also a player, so what would spoil their own guess is never shown to them: other players' images before the game
 // starts, and the image they themselves are guessing.
 import { esc, arr, setHtml, nextNum } from "../ui.js";
-import { startGame, pointsFor, readyIds, face, isUpload } from "./guess-logic.js";
+import { startGame, standing, readyIds, face, isUpload } from "./guess-logic.js";
 import phone from "./guess-phone.js";
 
 const thumb = src => src ? `<div class="gframe sm">${face(src)}</div>` : `<div class="gframe sm empty">…</div>`;
@@ -26,7 +26,7 @@ async function sweep(env, rooms) {
 export default {
   mount(el, env) {
     const { R, onValue, set, push, runTransaction, get, room } = env;
-    let players = {}, S = {}, cfg = {}, busy = false, unPhone = null, playing = null;
+    let players = {}, S = {}, cfg = {}, queue = Promise.resolve(), unPhone = null, playing = null;
     el.innerHTML = `<section class="card"><h2>My play area</h2><div id="ghPlay"></div></section>`;
     // the host controls live in host.html's floating bar (#sessDock); if an older host.html has no such element, draw them below the play area instead of crashing
     let ctl = env.dock;
@@ -67,7 +67,7 @@ export default {
         // other players' images stay hidden from the host (who is playing too): only whether they have submitted
         cards = all.map(([id, p]) => `<div class="gh-p${images[id] ? " got" : ""}"><span class="n">${esc(p.name)}</span><span class="small">${images[id] ? "pick submitted ✓" : "waiting…"}</span>${images[id] ? `<button class="bad tiny" data-a="clear" data-id="${id}">Clear</button>` : ""}</div>`).join("") || '<p class="small">No players yet. Players scan the QR code.</p>';
       } else {
-        const last = Object.entries(rev).sort((a, b) => b[1].rank - a[1].rank)[0]?.[0], next = pointsFor(n, got);
+        const last = Object.entries(rev).sort((a, b) => (b[1].t || 0) - (a[1].t || 0))[0]?.[0], next = standing(n, rev, S.round || 1).pts;
         top = `<span class="g-pill">${phase === "done" ? "Game over" : "Round " + (S.round || 1)}</span><span>Guessed ${got} of ${n}</span>${phase === "playing" ? `<button data-a="next">Next round ▸</button><button class="bad" data-a="end">End game</button>` : ""}`;
         cards = order.map(id => { const r = rev[id], me = id === mine;
           return `<div class="gh-p${r ? " got" : ""}${me ? " me" : ""}">` + (me ? `<div class="gframe sm empty">?</div>` : thumb(images[assign[id]])) +
@@ -91,38 +91,31 @@ export default {
         const out = Object.keys(players).length - g.order.length;
         if (out && !confirm(`${out} player(s) have not submitted an image and will sit this game out. Start anyway?`)) return;
         await set(R("guess/order"), g.order); await set(R("guess/assign"), g.assign); await set(R("guess/n"), g.n);
-        await set(R("guess/round"), 1); await set(R("guess/revealed"), null); await set(R("guess/qa"), null); await set(R("guess/doneAt"), null);
+        await set(R("guess/round"), 1); await set(R("guess/revealed"), null); await set(R("guess/notes"), null); await set(R("guess/doneAt"), null);
         await set(R("guess/gid"), Date.now()); await set(R("guess/phase"), "playing");   // gid: a new game id, so every screen starts it clean
       }
       if (a === "next") set(R("guess/round"), round + 1);
       if (a === "end") { set(R("guess/doneAt"), Date.now()); set(R("guess/phase"), "done"); }
       if (a === "clear") set(R(`guess/images/${id}`), null);
-      if (a === "reset" && confirm("Reset the whole Guess Who game? Picks, uploaded photos, questions and guesses are cleared (scores and the subject stay).")) set(R("guess"), null);
-      // approvals read the CURRENT guesses from the database first, so two quick clicks can never hand out the same points
-      if (a === "approve" && !busy) {
-        busy = true;
-        try {
-          const now = (await get(R("guess/revealed"))).val() || {};
-          if (!now[id]) {
-            const got = Object.keys(now).length, n = S.n || arr(S.order).length, pts = pointsFor(n, got);
-            await set(R(`guess/revealed/${id}`), { rank: got + 1, pts, t: Date.now() });
-            await runTransaction(R(`players/${id}/score`), v => (v || 0) + pts);
-            if (got + 1 >= n) { await set(R("guess/doneAt"), Date.now()); await set(R("guess/phase"), "done"); }
-          }
-        } finally { busy = false; }
-      }
-      if (a === "undo" && !busy) {
-        busy = true;
-        try {
-          const rec = ((await get(R("guess/revealed"))).val() || {})[id];
-          if (rec) {
-            await set(R(`guess/revealed/${id}`), null);
-            await runTransaction(R(`players/${id}/score`), v => (v || 0) - rec.pts);
-            if (S.phase === "done") { await set(R("guess/doneAt"), null); await set(R("guess/phase"), "playing"); }
-          }
-        } finally { busy = false; }
-      }
+      if (a === "reset" && confirm("Reset the whole Guess Who game? Picks, uploaded photos, notes and guesses are cleared (scores and the subject stay).")) set(R("guess"), null);
+      // approvals and undos run one after the other and read the CURRENT guesses from the database first, so quick clicks are all counted, once each
+      if (a === "approve") inTurn(async () => {
+        const now = (await get(R("guess/revealed"))).val() || {};
+        if (now[id]) return;
+        const n = S.n || arr(S.order).length, { rank, pts } = standing(n, now, round);
+        await set(R(`guess/revealed/${id}`), { rank, pts, round, t: Date.now() });
+        await runTransaction(R(`players/${id}/score`), v => (v || 0) + pts);
+        if (Object.keys(now).length + 1 >= n) { await set(R("guess/doneAt"), Date.now()); await set(R("guess/phase"), "done"); }
+      });
+      if (a === "undo") inTurn(async () => {
+        const rec = ((await get(R("guess/revealed"))).val() || {})[id];
+        if (!rec) return;
+        await set(R(`guess/revealed/${id}`), null);
+        await runTransaction(R(`players/${id}/score`), v => (v || 0) - rec.pts);
+        if (S.phase === "done") { await set(R("guess/doneAt"), null); await set(R("guess/phase"), "playing"); }
+      });
     };
+    const inTurn = job => { queue = queue.then(job).catch(e => console.error(e)); };
 
     const offs = [onValue(R("players"), s => { players = s.val() || {}; syncPlay(); render(); }), onValue(R("guess"), s => { S = s.val() || {}; render(); }), onValue(R("guessCfg"), s => { cfg = s.val() || {}; render(); })];
     // uploaded photos: clean every room once now, then this room every 5 minutes

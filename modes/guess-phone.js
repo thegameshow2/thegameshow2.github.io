@@ -3,9 +3,10 @@
 // players may submit), and returns an unmount function.
 // env: the page's common.js exports + { getPid(), sfx? }. Nothing here is specific to a page.
 import { esc, arr, setHtml } from "../ui.js";
-import { ordinal, isUrl, rankPlayers, face, isText, isUpload, textOf, cleanLink, pageLinkHint, TEXT_MAX } from "./guess-logic.js";
+import { isUrl, rankPlayers, face, isText, isUpload, textOf, cleanLink, pageLinkHint, TEXT_MAX } from "./guess-logic.js";
 
-const grow = ta => { ta.style.height = "auto"; ta.style.height = ta.scrollHeight + "px"; };
+const grow = ta => { ta.style.height = "auto"; ta.style.height = ta.scrollHeight + 2 + "px"; };
+const NOTES_MAX = 2000;
 const TABS = { link: "Image link", upload: "Upload photo", text: "Text" };
 export const kindsFor = allow => allow === "images" ? ["link", "upload"] : allow === "text" ? ["text"] : ["link", "upload", "text"];
 
@@ -42,7 +43,7 @@ const HOW = `<details class="g-how"><summary>How do I copy an image link?</summa
 export default {
   mount(el, env) {
     const { R, onValue, set } = env;
-    let players = {}, S = {}, cfg = {}, editing = false, submitKey = null, wasRevealed = null, gid = null;
+    let players = {}, S = {}, cfg = {}, editing = false, submitKey = null, wasRevealed = null, gid = null, lastRound = 0, saveT = 0;
     let tab = null, cand = null, checkTok = 0;   // cand: the pick being prepared {v, ok, msg}
     el.innerHTML = `<div class="g">
       <div id="gSubj" class="g-subject" hidden></div>
@@ -50,39 +51,26 @@ export default {
       <div id="gMsg" class="small"></div>
       <div id="gLobby" hidden><div id="gSubmit"></div><div id="gReady" class="g-ready"></div></div>
       <div id="gPlay" hidden>
-        <div class="g-top"><div id="gMe"></div><div id="gQA" class="g-qa"></div></div>
+        <label class="g-notes"><span class="g-lab">My notes</span><textarea id="gNotes" rows="4" maxlength="${NOTES_MAX}" placeholder="Write down what you asked and what you found out…"></textarea></label>
         <div id="gCards" class="g-cards"></div>
       </div>
       <div id="gScores" class="g-scores"></div>
     </div><div id="gModal" class="g-modal" hidden></div>`;
     const q = s => el.querySelector(s);
-    let rows = {};   // round -> its question/answer boxes
 
-    // ----- the question / answer boxes: one pair per round, newest on top; a box shrinks to a compact reference when you leave it -----
-    function qaRow(r) {
-      const d = document.createElement("div"), game = gid; d.className = "g-pair"; d.dataset.r = r;
-      d.innerHTML = ["question", "answer"].map(k => `<label class="g-field"><span class="g-lab">My ${ordinal(r)} ${k}</span><textarea rows="1" data-r="${r}" data-k="${k[0]}" placeholder="${k === "question" ? "Ask something…" : "What was the answer?"}"></textarea></label>`).join("");
-      d.querySelectorAll("textarea").forEach(ta => {
-        const field = ta.closest(".g-field"), path = () => `guess/qa/${env.getPid()}/${r}/${ta.dataset.k}`;
-        ta.addEventListener("input", () => grow(ta));
-        ta.addEventListener("focus", () => field.classList.remove("done"));
-        ta.addEventListener("blur", () => {
-          if (game !== gid || !d.isConnected) return;   // the game was reset meanwhile: don't write into the new game
-          set(R(path()), ta.value.trim() || null); field.classList.toggle("done", !!ta.value.trim()); grow(ta);
-        });
-        ta.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ta.blur(); } });
-      });
-      return d;
+    // ----- my notes: one free page, saved while typing (guess/notes/<me>), so a refreshed phone gets it back -----
+    const notes = q("#gNotes");
+    let unsaved = false;
+    function saveNotes() {
+      clearTimeout(saveT); if (!unsaved) return; unsaved = false;
+      if (gid && S.phase !== "lobby" && el.isConnected) set(R(`guess/notes/${env.getPid()}`), notes.value.trim() ? notes.value : null);
     }
-    function clearQA() { Object.values(rows).forEach(d => d.remove()); rows = {}; }
-    function renderQA(round) {
-      const box = q("#gQA"), me = env.getPid();
-      for (let r = 1; r <= round; r++) if (!rows[r]) { rows[r] = qaRow(r); box.insertBefore(rows[r], box.firstChild); }   // newest first
-      for (const [r, d] of Object.entries(rows)) d.querySelectorAll("textarea").forEach(ta => {
-        const v = S.qa?.[me]?.[r]?.[ta.dataset.k] ?? "";
-        if (document.activeElement !== ta) { if (ta.value !== v) ta.value = v; ta.closest(".g-field").classList.toggle("done", !!v); }
-        grow(ta);
-      });
+    notes.addEventListener("input", () => { unsaved = true; grow(notes); clearTimeout(saveT); saveT = setTimeout(saveNotes, 700); });
+    notes.addEventListener("blur", saveNotes);
+    function clearNotes() { clearTimeout(saveT); unsaved = false; notes.value = ""; }   // a reset / new game: never write old notes into the new game
+    function renderNotes() {
+      if (document.activeElement !== notes && !unsaved) { const v = S.notes?.[env.getPid()] ?? ""; if (notes.value !== v) notes.value = v; }
+      grow(notes);
     }
 
     // ----- the lobby: submit an image link, a photo from the phone, or a text -----
@@ -159,7 +147,10 @@ export default {
       const me = env.getPid(), mine = players[me]; if (!mine) return;
       const phase = S.phase || "lobby", round = S.round || 1, images = S.images || {}, assign = S.assign || {}, rev = S.revealed || {};
       const order = arr(S.order).filter(id => players[id]), inGame = order.includes(me);
-      if ((S.gid || null) !== gid || phase === "lobby") { if (Object.keys(rows).length) clearQA(); gid = S.gid || null; }   // a reset / new game starts with empty boxes
+      if ((S.gid || null) !== gid || phase === "lobby") { clearNotes(); gid = S.gid || null; lastRound = 0; }   // a reset / new game starts with an empty page
+      const nowRound = phase === "playing" ? round : 0;
+      if (lastRound && nowRound > lastRound) { env.sfx?.("round"); navigator.vibrate?.([120, 80, 120]); }   // the host started the next round
+      lastRound = nowRound;
       setHtml(q("#gHead"), `<span class="who">${esc(mine.name)} · ${mine.score} pts</span><span class="g-pill">${phase === "lobby" ? "Lobby" : phase === "done" ? "Game over" : "Round " + round}</span>`);
 
       q("#gLobby").hidden = phase !== "lobby";
@@ -176,11 +167,11 @@ export default {
 
       if (phase !== "lobby" && inGame) {
         const src = images[assign[me]], got = rev[me];
-        setHtml(q("#gMe"), got
-          ? `<div class="gcard me" style="--cw:112px"><div class="gframe ok">${face(src)}<span class="g-badge">+${got.pts}</span></div><div class="gname">It was ${esc(players[assign[me]]?.name || "someone")}'s pick</div></div>`
-          : `<div class="gcard q" style="--cw:112px"><div class="gframe">?</div><div class="gname">Who am I?</div></div>`);
-        setHtml(q("#gCards"), order.filter(id => id !== me).map(id => `<div class="gcard${rev[id] ? " done" : ""}" style="--cw:84px"><div class="gframe">${face(images[assign[id]])}${rev[id] ? `<span class="g-badge">✓ #${rev[id].rank}</span>` : ""}</div><div class="gname">${esc(players[id].name)}</div></div>`).join(""));
-        renderQA(round);
+        const mineCard = got
+          ? `<div class="gcard me"><div class="gframe ok">${face(src)}<span class="g-badge">+${got.pts}</span></div><div class="gname">It was ${esc(players[assign[me]]?.name || "someone")}'s pick</div></div>`
+          : `<div class="gcard q"><div class="gframe">?</div><div class="gname">Who am I?</div></div>`;
+        setHtml(q("#gCards"), mineCard + order.filter(id => id !== me).map(id => `<div class="gcard${rev[id] ? " done" : ""}"><div class="gframe">${face(images[assign[id]])}${rev[id] ? `<span class="g-badge">✓ #${rev[id].rank}</span>` : ""}</div><div class="gname">${esc(players[id].name)}</div></div>`).join(""));
+        renderNotes();
         if (wasRevealed === false && got) env.sfx?.("correct");   // my card just got revealed
         wasRevealed = !!got;
       }

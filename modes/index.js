@@ -16,6 +16,7 @@
 //   canReveal(clue)           OPTIONAL: whether "Next clue" is offered for this clue
 //   worth(clue, board)        points for a correct answer right now        penalty(clue)   points lost for a wrong one
 //   answer(board, clue)       OPTIONAL: answer text for the host (default: board.categories[i].clues[j].answer)
+//   picker                    OPTIONAL: true = one player at a time picks the next tile; every screen shows who (rooms/<room>/picker)
 //   hostText(clue, board)     the text of the "Current clue" card on the host panel
 //   -- display + board drawing --------------------------------------------------------------------------------------
 //   renderBoard(pub, used, {host, lock})   -> {html, className?, columns?}   same markup on the host panel and the big screen

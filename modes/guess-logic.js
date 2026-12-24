@@ -60,7 +60,11 @@ export function startGame(players, images, rand = Math.random) {
   return assign ? { order, assign, n: order.length } : null;
 }
 
-// points for the next correct guess: the number of players, minus one for every player who already guessed (never below 1)
-export const pointsFor = (n, alreadyGuessed) => Math.max(1, n - alreadyGuessed);
+// Points for a correct guess in `round`: the number of players, minus one for every EARLIER round in which somebody guessed (never
+// below 1). Everyone who guesses in the same round gets the same points and the same place. revealed = { playerId: { round, pts, rank } }
+export function standing(n, revealed, round) {
+  const before = new Set(Object.values(revealed || {}).map(r => r.round ?? "r" + r.rank).filter(r => r !== round)).size;
+  return { rank: before + 1, pts: Math.max(1, n - before) };
+}
 
 export const rankPlayers = players => Object.entries(players).sort(byScore);
