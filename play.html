@@ -22,23 +22,25 @@
  </div>
 </main>
 <button id="mute" class="mutebtn" aria-label="Sound on or off"></button>
+<div id="react" class="reactbar" role="group" aria-label="Reactions" hidden></div>
 <!-- full-screen scenes, the same ones the big screen plays (scenes.js) -->
 <div class="pscenes">
  <div id="pcount" class="pscene" hidden><div id="cd" class="cd"></div></div>
  <div id="ptimer" class="pscene" hidden><p id="tname" class="status"></p><div id="tn" class="tn"></div></div>
  <div id="flash" class="flash"></div>
- <div id="to" class="to"><b>TIME OUT</b><small>Buzzer is open for other players</small></div>
+ <div id="to" class="to"><b>TIME OUT</b><small>Buzzers are open again</small></div>
  <div id="lb" class="lb"></div>
 </div>
 <script type="module">
-import { onValue, arr, norm, paintBoard, teamTotals, push, remove, runTransaction, R, $, room, esc, dot, byNum, setHtml, modeOf, createSessionMount } from "./common.js";
+import { onValue, arr, norm, paintBoard, teamTotals, push, remove, runTransaction, R, $, room, esc, dot, byNum, setHtml, modeOf, pickerOf, set, createSessionMount } from "./common.js";
 import * as C from "./common.js";
 import { applyTimeVars, createScenes, runCountdown, countTo } from "./scenes.js";
 import { SFX, ctx, sfx } from "./sound.js";
+import { watchReactions, createBubbles, reactionBar } from "./reactions.js";
 applyTimeVars();
 $("rmv").textContent = "Room " + room;
 const key = "pid-" + room, rkey = "req-" + room;   // localStorage: my player id / my pending join request
-let players = {}, buzz = {}, clue = null, teams = {}, teamsOn = false, note = "", media = {}, showClue = false, board = { categories: [] }, used = {}, showBoard = false;
+let players = {}, buzz = {}, clue = null, teams = {}, teamsOn = false, note = "", media = {}, showClue = false, board = { categories: [] }, used = {}, showBoard = false, picker = null;
 const watch = (path, fn) => onValue(R(path), s => fn(s.val()));
 watch("players", v => { players = v || {}; render(); });
 let firstBuzz = true, lastWin = null, lastOpen = false;
@@ -65,6 +67,7 @@ watch("showOnPhones", v => { showClue = !!v; render(); });
 watch("showBoardOnPhones", v => { showBoard = !!v; render(); });
 watch("board", v => { board = v ? norm(v) : { categories: [] }; render(); });
 watch("used", v => { used = v || {}; render(); });
+watch("picker", v => { picker = v; render(); });
 // answer timer, TIME OUT, CORRECT/WRONG with the score counting, and the leaderboard: the same scenes as the big screen (no sounds here)
 const scenes = createScenes({
   sfx,
@@ -74,9 +77,13 @@ const scenes = createScenes({
 });
 watch("timer", scenes.timerUpdate);
 watch("result", scenes.onResult);
-addEventListener("click", () => { if (scenes.busy) scenes.stopResult(); });
+addEventListener("click", e => { if (scenes.busy && !e.target.closest("#react")) scenes.stopResult(); });
+// reactions: my buttons at the bottom; everybody else's bubbles come in from the right
+const bubble = createBubbles();
+reactionBar($("react"), k => { const me = localStorage.getItem(key); if (players[me]) set(R("react/" + me), { k, t: Date.now() }); });
+watchReactions({ R, onValue }, (k, id) => { if (players[id] && id !== localStorage.getItem(key)) { bubble(k, players[id].name); sfx(k); } });
 // sound: on by default, with a clear mute button. Browsers only allow audio after a touch, so the first tap unlocks it.
-const paintMute = () => { $("mute").textContent = SFX.on ? "🔊 Sound on" : "🔇 Muted"; $("mute").classList.toggle("off", !SFX.on); };
+const paintMute = () => { $("mute").innerHTML = SFX.on ? "🔊<span> Sound on</span>" : "🔇<span> Muted</span>"; $("mute").classList.toggle("off", !SFX.on); };
 $("mute").onclick = () => { SFX.on = !SFX.on; localStorage.setItem("sfx", SFX.on ? "1" : "0"); paintMute(); if (SFX.on) sfx("open"); };
 addEventListener("pointerdown", () => ctx().resume(), { once: true });
 paintMute();   // tap anywhere to skip the result / leaderboard
@@ -88,6 +95,7 @@ function render() {
   const me = localStorage.getItem(key), mine = players[me];
   const sess = !!mine && modeOf(board).kind === "session";   // a mode like Guess Who draws the whole player screen itself
   $("join").hidden = !!mine; $("game").hidden = !mine || sess; $("sess").hidden = !sess; $("switch").hidden = !mine;
+  $("react").hidden = !mine; document.body.classList.toggle("reacts", !!mine);
   sessMount(sess ? board : null);
   if (sess) return;
   if (!mine) {
@@ -97,7 +105,8 @@ function render() {
     setHtml($("pick"), Object.keys(players).length ? Object.entries(players).sort(byNum).map(([id, p]) => `<button data-id="${id}">${esc(p.name)}</button>`).join("") : "<p>No players yet.</p>");
     return;
   }
-  const out = buzz.out?.[me], can = buzz.open && !buzz.winner && !out;
+  const can = buzz.open && !buzz.winner;
+  const turn = modeOf(board).picker && !clue ? pickerOf(players, picker) : null;   // Jeopardy: who picks the next tile
   $("wn").innerHTML = `${teamsOn ? dot(teams, mine) : ""}${esc(mine.name)}`; showScore(me, mine.score);
   // the clue appears when the buzzers open (the same moment the big screen finishes its 3-2-1), and only if the host switched it on
   const live = !!clue && showClue && (buzz.open || !!buzz.winner);
@@ -109,8 +118,8 @@ function render() {
   if (mirror) { paintBoard($("pbrd"), board, used); setHtml($("pscores"), scoresHtml()); }
   $("buzz").disabled = !can;
   $("msg").textContent = buzz.winner ? (buzz.winner === me ? "You buzzed first!" : `${players[buzz.winner]?.name || "Someone"} buzzed first`)
-    : out ? "You're out for this question" : buzz.open ? "Buzzers open" : clue ? "Get ready…" : "Waiting for the next clue";
-  $("msg").className = "pmsg" + (buzz.winner === me ? " me" : can ? " go" : "");
+    : buzz.open ? "Buzzers open" : clue ? "Get ready…" : turn === me ? "Your turn: pick a tile!" : turn ? players[turn].name + " picks the next tile" : "Waiting for the next clue";
+  $("msg").className = "pmsg" + (buzz.winner === me || (turn === me && !buzz.open) ? " me" : can ? " go" : "");
   // the clue being played: category and value
   $("ptag").hidden = !clue; if (clue) $("ptag").textContent = clue.cat + (clue.value != null ? " · " + clue.value : "");
   // where I stand: rank, and how far behind the player above me
@@ -184,7 +193,7 @@ $("buzz").onclick = () => {
   const me = localStorage.getItem(key);
   navigator.vibrate?.(60);
   runTransaction(R("buzz"), cur => {
-    if (cur?.open && !cur.winner && !cur.out?.[me]) { cur.winner = me; cur.open = false; return cur; }
+    if (cur?.open && !cur.winner) { cur.winner = me; cur.open = false; return cur; }
   });
 };
 </script></body></html>

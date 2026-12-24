@@ -16,7 +16,7 @@ export const TIME = {
   lbShow: 1500,       // leaderboard visible before the names start moving
   lbMove: 1000,       // names sliding to their new positions
   lbHold: 5000,       // leaderboard stays after moving, then fades out
-  timeoutShow: 2000,  // how long the TIME OUT screen stays up (short: buzzers are already open again)
+  timeoutShow: 2000,  // how long the TIME OUT screen stays up (short: the buzzers are already open again)
   // a wrong answer while the clue is still being played: a short WRONG and straight back to the clue, no leaderboard
   wrongHold0: 500, wrongCount: 900, wrongHold1: 700,
 };

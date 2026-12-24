@@ -4,13 +4,13 @@
 <link rel="stylesheet" href="style.css"></head><body>
 <div class="stage">
  <main class="main">
-  <h1 id="title">Game Show</h1>
+  <div class="mhead"><h1 id="title">Game Show</h1><div id="picker" class="picker" hidden></div></div>
   <div id="gsess"></div>   <!-- the game mode's own big-screen view (Guess Who) -->
   <div id="board" class="board"></div>
   <div id="overlay" class="overlay" hidden><div id="oc" class="cl"></div><div id="cd" class="cd"></div><div id="oq" class="q"></div><div id="oi" class="items"></div><div id="os" class="status"></div><div id="tn" class="tn" hidden></div></div>
   <div id="flash" class="flash"></div>
   <div id="champ" class="champ"></div>
-  <div id="to" class="to"><b>TIME OUT</b><small>Buzzer is open for other players</small></div>
+  <div id="to" class="to"><b>TIME OUT</b><small>Buzzers are open again</small></div>
   <div id="lb" class="lb"></div>
   <div class="small roomtag">Room: <span id="rmv"></span></div>
  </main>
@@ -21,15 +21,16 @@
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script type="module">
-import { onValue, R, $, room, esc, norm, arr, modeOf, tileKeys, byScore, teamTotals, setHtml, paintBoard, audioHtml, bindAudio, dot, createSessionMount } from "./common.js";
+import { onValue, R, $, room, esc, norm, arr, modeOf, tileKeys, byScore, teamTotals, setHtml, paintBoard, audioHtml, bindAudio, dot, pickerOf, createSessionMount } from "./common.js";
 import * as C from "./common.js";
 import { TIME, applyTimeVars, createScenes, runCountdown } from "./scenes.js";
 import { SFX, ctx, sfx } from "./sound.js";
+import { watchReactions, createBubbles } from "./reactions.js";
 
 applyTimeVars();   // animation timings live in scenes.js (TIME)
 
 // ----- live data -----
-let players = {}, buzz = {}, clue = null, used = {}, board = { categories: [] }, media = {}, teams = {}, teamsOn = false;
+let players = {}, buzz = {}, clue = null, used = {}, board = { categories: [] }, media = {}, teams = {}, teamsOn = false, picker = null;
 const watch = (path, fn) => onValue(R(path), s => fn(s.val()));
 const tdot = p => teamsOn ? dot(teams, p) : "";
 let lastW = null, lastOpen = false, firstStart = true;
@@ -38,6 +39,7 @@ const sessMount = createSessionMount("display", $("gsess"), () => ({ ...C, sfx }
 watch("board", v => { board = v ? norm(v) : { categories: [] }; sessMount(board); render(); });
 watch("players", v => { players = v || {}; render(); });
 watch("clue", v => { clue = v; render(); });
+watch("picker", v => { picker = v; render(); });
 watch("media", v => { media = v || {}; render(); });
 watch("teams", v => { teams = v || {}; render(); });
 watch("teamsOn", v => { teamsOn = !!v; render(); });
@@ -66,6 +68,14 @@ const scenes = createScenes({
 });
 watch("timer", scenes.timerUpdate);
 watch("result", scenes.onResult);
+
+// ----- reactions: a bubble pops up from the player's name, or slides in from the right while a clue or a result covers the scores -----
+const bubble = createBubbles();
+watchReactions({ R, onValue }, (k, id) => {
+  if (!players[id]) return;
+  const covered = !$("overlay").hidden || document.querySelector(".flash.show, .lb.show, .to.show, .champ.show");
+  bubble(k, players[id].name, covered ? null : document.querySelector(`${document.body.dataset.session ? "#gsess" : "#sb"} [data-pid="${CSS.escape(id)}"]`)); sfx(k);
+});
 
 // ----- winner screen (when every tile has been used) -----
 let winOn = false;
@@ -141,10 +151,15 @@ function renderScores() {
   const teamHtml = useTeams ? `<div class="sbh">Teams</div><div class="sbt">` + teamTotals(players, teams).map((r, i) =>
     row(` tm${r.id === win ? " hot" : ""}${i === 0 && r.score > 0 ? " lead" : ""}`, i + 1, `<i class="dot" style="background:${esc(r.t.color)}"></i>${esc(r.t.name)}`, r.score)).join("") + `</div><div class="sbh">Players</div>` : "";
   const playerHtml = `<div class="sbp">` + list.map(([id, p], i) =>
-    row(`${i === 0 && p.score > 0 ? " lead" : ""}${id === buzz.winner ? " hot" : ""}${buzz.out?.[id] ? " out" : ""}${i % 2 ? " alt" : ""} k${(Math.max(1, p.num) - 1) % 5}`, i + 1, tdot(p) + esc(p.name), p.score, ` style="--p:${(Math.max(0, p.score) / top).toFixed(3)};--i:${i}"`)).join("") + `</div>`;
+    row(`${i === 0 && p.score > 0 ? " lead" : ""}${id === buzz.winner ? " hot" : ""}${i % 2 ? " alt" : ""} k${(Math.max(1, p.num) - 1) % 5}`, i + 1, `<span data-pid="${id}">${tdot(p)}${esc(p.name)}</span>`, p.score, ` style="--p:${(Math.max(0, p.score) / top).toFixed(3)};--i:${i}"`)).join("") + `</div>`;
   setHtml($("sb"), list.length ? teamHtml + playerHtml : '<p class="small">Waiting for players. Scan the code to join.</p>');
 }
-function render() { $("title").textContent = board.name || "Game Show"; if (paintBoard($("board"), board, used)) boardSig = ""; renderClue(); renderScores(); scheduleBoardFit(); }
+// whose turn it is to pick a tile (Jeopardy), at the top next to the board's name
+function renderPicker() {
+  const p = modeOf(board).picker && tileKeys(board).length && !allDone() && players[pickerOf(players, picker)];
+  $("picker").hidden = !p; if (p) setHtml($("picker"), `<span>Pick a tile</span><b>${tdot(p)}${esc(p.name)}</b>`);
+}
+function render() { $("title").textContent = board.name || "Game Show"; renderPicker(); if (paintBoard($("board"), board, used)) boardSig = ""; renderClue(); renderScores(); scheduleBoardFit(); }
 
 // ----- the whole board always fits on the screen -----
 // A tall board (many tiers/levels, or many teams under it) is first packed tighter (.stage.fit in style.css), then zoomed out until it fits.

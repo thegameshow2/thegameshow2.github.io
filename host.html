@@ -20,7 +20,7 @@
  <div id="players"></div>
 </div>
 </div></section>
-<section class="card"><h2>Board</h2><div class="row"><select id="boards" class="grow"></select><button id="load">Load board</button><button id="reset" class="bad" title="Scores back to 0 and every tile unused">New game</button><a href="editor.html">Edit boards</a></div><p class="hint">Pick a tile to show its clue on the big screen.</p><div id="board" class="board"></div></section>
+<section class="card"><h2>Board</h2><div class="row"><select id="boards" class="grow"></select><button id="load">Load board</button><button id="reset" class="bad" title="Scores back to 0 and every tile unused">New game</button><button id="hard" class="bad danger" title="Removes every player, their points, and all images and links they submitted">Hard reset</button><a href="editor.html">Edit boards</a></div><p class="hint">Pick a tile to show its clue on the big screen.</p><div id="board" class="board"></div></section>
 
 <!-- floating control bar: always visible at the bottom centre; the QR box sits on its left -->
 <div id="dock" class="dock">
@@ -46,13 +46,13 @@
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script type="module">
-import { get, set, push, remove, onValue, runTransaction, R, LIB, $, room, cleanRoom, esc, norm, arr, worth, penaltyOf, answerOf, modeOf, publicBoard, parseKey, byNum, nextNum, setHtml, paintBoard, audioHtml, bindAudio, dot, TEAM_COLORS, BUZZ_DELAY, hostLogin, MODES, createSessionMount } from "./common.js";
+import { get, set, push, remove, onValue, runTransaction, R, LIB, $, room, cleanRoom, esc, norm, arr, worth, penaltyOf, answerOf, modeOf, publicBoard, parseKey, byNum, nextNum, setHtml, paintBoard, audioHtml, bindAudio, dot, pickerOf, TEAM_COLORS, BUZZ_DELAY, hostLogin, MODES, createSessionMount } from "./common.js";
 import * as C from "./common.js";
 import { THEMES, DEFAULT_THEME } from "./theme.js";
 const watch = (path, fn) => onValue(R(path), s => fn(s.val()));
 
 // ----- live data -----
-let players = {}, buzz = {}, clue = null, used = {}, board = { categories: [] }, lib = {}, boardId = null, teams = {}, teamsOn = false, reqs = {}, showAns = false;
+let players = {}, buzz = {}, clue = null, used = {}, board = { categories: [] }, lib = {}, boardId = null, teams = {}, teamsOn = false, reqs = {}, showAns = false, picker = null;
 const tdot = p => teamsOn ? dot(teams, p) : "";
 const num = id => Number($(id).value) || 0;
 
@@ -107,8 +107,9 @@ $("load").onclick = async () => {
   if (Object.keys(used).length && !confirm("Loading a board resets the tiles. Continue?")) return;
   if (gphase === "playing" && !confirm("A Guess Who game is in progress. Loading a board ends it. Continue?")) return;
   await pubBoard(norm(b));
-  set(R("boardId"), id); set(R("start"), Date.now()); set(R("used"), null); set(R("clue"), null); set(R("buzz"), { open: false }); set(R("guess"), null);
+  set(R("boardId"), id); set(R("start"), Date.now()); set(R("used"), null); set(R("clue"), null); set(R("buzz"), { open: false }); set(R("guess"), null); set(R("picker"), null);
 };
+watch("picker", v => { picker = v; render(); });
 
 // ----- players, buzz, clue, used -----
 let gphase = null;
@@ -199,7 +200,8 @@ function renderStatus() {
 }
 function renderClue() {
   const m = modeOf(board), items = arr(clue?.items);
-  $("clue").textContent = clue ? m.hostText(clue, board) : "Pick a tile on the board";
+  const turn = m.picker && players[pickerOf(players, picker)];
+  $("clue").textContent = clue ? m.hostText(clue, board) : turn ? turn.name + " picks a tile" : "Pick a tile on the board";
   $("next").hidden = !(clue && m.reveal && m.canReveal(clue));
   $("replay").hidden = !(clue && (m.reveal || items.some(i => i.type === "audio")));
   setHtml($("pv"), items.map(i => i.v.startsWith("db:") ? `<div class="small">📎 uploaded ${i.type}</div>` : i.type === "image" ? `<img src="${esc(i.v)}" referrerpolicy="no-referrer" style="max-height:90px;border-radius:10px" alt="image failed to load">` : i.type === "audio" ? audioHtml(i.v, true) : "").join(""));
@@ -207,8 +209,9 @@ function renderClue() {
 }
 const renderBoard = () => paintBoard($("board"), board, used, true, !!clue);
 function renderPlayers() {
+  const turn = modeOf(board).picker ? pickerOf(players, picker) : null;
   setHtml($("players"), Object.entries(players).sort(byNum).map(([id, p], i) =>
-    `<div class="p${id === buzz.winner ? " hot" : ""}"><b>#${i + 1}</b><span class="n">${tdot(p)}${esc(p.name)}</span><span class="s">${p.score}</span><button class="bad" data-a="-" data-id="${id}" title="Take ${num("val")} points">−${num("val")}</button><button class="bad" data-a="+" data-id="${id}" title="Give ${num("val")} points">+${num("val")}</button><button data-a="x" data-id="${id}" class="bad">✕</button></div>`).join(""));
+    `<div class="p${id === buzz.winner ? " hot" : ""}"><b>#${i + 1}</b><span class="n">${tdot(p)}${esc(p.name)}</span>${!turn ? "" : id === turn ? `<span class="turn">Picks next</span>` : `<button class="bad tiny" data-a="turn" data-id="${id}" title="Let ${esc(p.name)} pick the next tile">Give pick</button>`}<span class="s">${p.score}</span><button class="bad" data-a="-" data-id="${id}" title="Take ${num("val")} points">−${num("val")}</button><button class="bad" data-a="+" data-id="${id}" title="Give ${num("val")} points">+${num("val")}</button><button data-a="x" data-id="${id}" class="bad">✕</button></div>`).join(""));
 }
 
 // ----- scoring -----
@@ -221,11 +224,11 @@ const result = (id, ok, d, late) => {
 };
 const penalize = (id, late) => {
   const d = num("pen"); result(id, false, -d, late); adjust(id, -d);
-  set(R("buzz"), { open: true, out: { ...(buzz.out || {}), [id]: true } });   // buzzers reopen for everyone else
+  set(R("buzz"), { open: true });   // buzzers reopen for everyone, including the player who was wrong
 };
 const done = mark => { if (clue && mark) set(R("used/" + clue.key), true); set(R("clue"), null); set(R("media"), null); set(R("buzz"), { open: false }); };
 
-$("right").onclick = () => { const id = buzz.winner; if (!id) return; const d = num("val"); result(id, true, d); adjust(id, d); done(true); };
+$("right").onclick = () => { const id = buzz.winner; if (!id) return; const d = num("val"); result(id, true, d); adjust(id, d); if (modeOf(board).picker) set(R("picker"), id); done(true); };
 $("wrong").onclick = () => { if (buzz.winner) penalize(buzz.winner); };
 $("open").onclick = () => set(R("buzz"), { open: true });
 $("skip").onclick = () => done(true);
@@ -261,13 +264,21 @@ $("add").onclick = () => {
 $("name").onkeydown = e => { if (e.key === "Enter") $("add").click(); };
 $("players").onclick = e => {
   const { a, id } = e.target.dataset; if (!a) return;
+  if (a === "turn") return set(R("picker"), id);
   if (a === "x") { if (confirm(`Remove ${players[id].name}?`)) remove(R("players/" + id)); }
   else adjust(id, a === "+" ? num("val") : -num("val"));
 };
 $("reset").onclick = () => {
   if (!confirm("Reset all scores and the board?")) return;
-  set(R("used"), null); set(R("clue"), null); set(R("buzz"), { open: false }); set(R("start"), Date.now()); set(R("guess"), null);
+  set(R("used"), null); set(R("clue"), null); set(R("buzz"), { open: false }); set(R("start"), Date.now()); set(R("guess"), null); set(R("picker"), null);
   Object.keys(players).forEach(id => set(R(`players/${id}/score`), 0));
+};
+// start over with an empty room. Teams, the loaded board, the theme and the board library stay.
+$("hard").onclick = () => {
+  if (!confirm("HARD RESET this room?\n\nThis removes every player, all points, and every image, photo and link they submitted. Everyone has to join again.\n\nYour boards, teams and theme stay. This cannot be undone.")) return;
+  set(R("buzz"), { open: false });
+  for (const p of ["clue", "timer", "result", "used", "media", "guess", "react", "picker", "requests", "players"]) set(R(p), null);
+  set(R("start"), Date.now());
 };
 bindAudio($("pv"));
 $("val").addEventListener("input", renderPlayers);   // the +/− buttons show the amount they give

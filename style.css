@@ -169,6 +169,9 @@ option { color: #000 }
 #pen { color: var(--no) }
 kbd { display: inline-block; min-width: 1.5em; padding: 0 5px; margin-left: 7px; border-radius: 5px; font: 700 .68em/1.6 var(--font); text-align: center; color: inherit; border: 1px solid currentColor; opacity: .55 }
 
+.turn { padding: 3px 12px; border-radius: 999px; font-size: .8rem; font-weight: 700; white-space: nowrap; background: var(--btn); color: var(--btn-text) }
+button.danger { color: var(--no); box-shadow: inset 0 0 0 2px var(--no) }
+
 /* floating control bar (host) */
 .dock { position: fixed; z-index: 20; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; align-items: stretch; gap: 10px; width: calc(100vw - 20px) }
 .dock .card { margin: 0; background: var(--dock-bg) }
@@ -211,7 +214,12 @@ button.tile:hover:not(:disabled) { filter: brightness(1.12) }
 /* ----- big screen ----- */
 .stage { display: grid; grid-template-columns: 1fr 340px; grid-template-areas: "main scores" "main join"; grid-template-rows: auto 1fr; gap: 20px 26px; padding: 26px 28px; min-height: 100vh; align-items: start }
 .main { grid-area: main; position: relative; min-height: 70vh }
-.main > h1 { font-size: clamp(2.2rem, min(4vw, 6.5vh), 4rem); margin: 0 0 14px }
+.mhead { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin: 0 0 14px }
+.mhead > h1 { font-size: clamp(2.2rem, min(4vw, 6.5vh), 4rem); margin: 0; min-width: 0 }
+/* whose turn it is to pick a tile (Jeopardy) */
+.picker { flex: none; display: flex; align-items: baseline; gap: .6em; max-width: 60%; padding: .28em 1em; border-radius: 999px; font-size: clamp(1.1rem, min(1.9vw, 3.1vh), 1.9rem); line-height: 1.15; white-space: nowrap; background: var(--btn); color: var(--btn-text); border: var(--btn-border) }
+.picker span { font-size: .7em; font-weight: 600 }
+.picker b { overflow: hidden; text-overflow: ellipsis; color: inherit }
 .main .tile { font-size: clamp(1.6rem, min(3.6vw, 5.6vh), 3.4rem); padding: clamp(10px, 2.3vh, 34px) 0 }
 .main .cat { font-size: clamp(.9rem, min(1.6vw, 2.6vh), 1.5rem); padding: clamp(8px, 1.6vh, 20px) 8px }
 .scoreblock { grid-area: scores; padding: 18px 20px; margin: 0 }
@@ -430,6 +438,29 @@ button.tile:hover:not(:disabled) { filter: brightness(1.12) }
 .pscenes .lb h2 { font-size: clamp(1.8rem, 9vw, 2.6rem) }
 .pscenes .lbr { gap: 10px; padding: 0 12px; font-size: 1rem }
 .mutebtn { position: fixed; z-index: 40; right: 12px; bottom: 12px; padding: 9px 15px; border-radius: 999px; font-size: .85rem }
+/* reactions: the buttons at the bottom of the phone, and the bubbles (phones and big screen) */
+.reactbar { position: fixed; z-index: 39; left: 0; right: 0; bottom: 0; display: flex; gap: 4px; padding: 8px 66px calc(8px + env(safe-area-inset-bottom)) 8px; background: var(--dock-bg); border-top: 1.5px solid rgb(var(--ink) / 0.2) }
+.reactbar button { flex: 1 1 0; min-width: 0; height: 46px; padding: 0; background: none; border: 0; box-shadow: none; touch-action: manipulation }
+.reactbar svg { display: block; width: 100%; height: 46px }
+.reactbar button { transition: opacity .2s, transform .2s }
+.reactbar.rest button { opacity: .35 }
+.reactbar.rest button.sent { opacity: 1; transform: translateY(-8px) scale(1.12) }
+body.reacts .phone { padding-bottom: 86px }
+body.reacts .mutebtn { right: 8px; bottom: calc(9px + env(safe-area-inset-bottom)); width: 48px; height: 44px; padding: 0; font-size: 1.1rem }
+body.reacts .mutebtn span { display: none }
+.rx-svg { overflow: visible }
+.rx-side { position: fixed; z-index: 45; right: 0; top: 14vh; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none }
+.rx-b { --rw: 118px; width: var(--rw); pointer-events: none }
+.stage ~ .rx-side .rx-b, .stage ~ .rx-pop { --rw: clamp(130px, 13vw, 230px) }
+.rx-b svg { display: block; width: 100%; filter: drop-shadow(0 5px 8px #0007) }
+.rx-slide { padding-right: 10px; box-sizing: content-box; text-align: center; animation: rxslide .4s cubic-bezier(.2, 1.5, .4, 1) both }
+.rx-pop { position: fixed; z-index: 45; text-align: center; transform-origin: 85% 95%; animation: rxpop .35s cubic-bezier(.2, 1.7, .4, 1) both }
+.rx-pop.flip { transform-origin: 15% 95% }
+.rx-pop.flip svg { transform: scaleX(-1) }
+.rx-name { display: inline-block; max-width: 100%; margin-top: -2px; padding: 2px 10px; border-radius: 999px; font-size: clamp(.8rem, 1.3vw, 1.3rem); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff; background: #000 }
+.rx-b.out { opacity: 0; transition: opacity .25s }
+@keyframes rxslide { from { transform: translateX(115%) } to { transform: none } }
+@keyframes rxpop { from { transform: scale(0) rotate(12deg) } to { transform: none } }
 .mutebtn.off { background: rgb(var(--ink) / 0.2); color: var(--text); box-shadow: inset 0 0 0 2px var(--no) }
 
 /* ----- editor ----- */
@@ -463,11 +494,14 @@ input[type=radio], input[type=checkbox] { accent-color: var(--accent2) }
 /* ---------- Prime Time ---------- */
 [data-theme="studio"] h1 { text-shadow: 0 0 26px #ffc83d55 }
 [data-theme="studio"] .card { box-shadow: var(--panel-shadow), inset 0 1px #ffffff1f }
-/* the board sits in a frame of bulbs (big screen only); every seventh bulb is out, like a real marquee */
+/* the board sits in a frame of bulbs (big screen only). The side rows start below the top row and end above the bottom row (padding +
+   content-box), and "round" fits a whole number of bulbs on each side, so bulbs never overlap or get cut. No board loaded: no frame. */
+[data-theme="studio"] .main #board:empty { display: none }
 [data-theme="studio"] .main #board { position: relative; padding: 20px; border-radius: 18px; background: #0b0f2e; box-shadow: 0 0 0 3px #c79a2a, 0 0 46px #ffc83d33 }
-[data-theme="studio"] .main #board::before { content: ""; position: absolute; inset: 0; border-radius: 18px; pointer-events: none;
+[data-theme="studio"] .main #board::before { content: ""; position: absolute; inset: 0; padding: 20px 0; border-radius: 18px; pointer-events: none;
   --b: radial-gradient(circle, #fff3c4 0 3px, #ffd76a99 4.5px, transparent 7px);
-  background: var(--b) 0 0 / 24px 20px repeat-x, var(--b) 0 100% / 24px 20px repeat-x, var(--b) 0 0 / 20px 24px repeat-y, var(--b) 100% 0 / 20px 24px repeat-y }
+  background: var(--b) 0 0 / 24px 20px round no-repeat border-box, var(--b) 0 100% / 24px 20px round no-repeat border-box,
+    var(--b) 0 0 / 20px 24px no-repeat round content-box, var(--b) 100% 0 / 20px 24px no-repeat round content-box }
 [data-theme="studio"] .main .cat { border-bottom: 3px solid #0a1a66 }
 [data-theme="studio"] .tile { text-shadow: 2px 3px 0 #000a }
 [data-theme="studio"] .tile.used { box-shadow: inset 0 3px 10px #0008; text-shadow: none }
@@ -586,7 +620,7 @@ input[type=radio], input[type=checkbox] { accent-color: var(--accent2) }
 /* ===== Guess Who ===== */
 /* body[data-session="guess"]: set while a session mode is loaded (an empty value means none, so it must not match) */
 body[data-session]:not([data-session=""]) .dockmain { display: none }                 /* host: no clue controls in a session mode, just the QR box */
-body[data-session]:not([data-session=""]) :is(.main > h1, #board, .scoreblock) { display: none }   /* big screen: the mode draws its own view */
+body[data-session]:not([data-session=""]) :is(.mhead, #board, .scoreblock) { display: none }   /* big screen: the mode draws its own view */
 .gsess { text-align: left }
 .g { display: flex; flex-direction: column; gap: 14px }
 .g-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px }
@@ -611,17 +645,15 @@ body[data-session]:not([data-session=""]) :is(.main > h1, #board, .scoreblock) {
 .g-badge { position: absolute; left: 4px; right: 4px; bottom: 4px; padding: 2px 4px; border-radius: 8px; font-size: .7rem; font-weight: 800; color: #fff; background: #064e3bdd }
 .gname { margin-top: 5px; font-size: .8rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .gsub { font-size: .7rem; color: var(--muted) }
-.g-top { display: flex; align-items: flex-start; gap: 14px }
-.g-cards { display: flex; gap: 12px; overflow-x: auto; padding: 4px 2px 10px }
-/* my questions and answers: a box shrinks to a small reference when it is no longer being edited */
-.g-qa { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px 14px; align-items: start }
-.g-pair { display: flex; flex-direction: column; gap: 6px }
-.g-field { display: block; padding: 8px 10px; border-radius: 12px; cursor: text; background: rgb(var(--ink) / 0.1); border: 1px solid rgb(var(--ink) / 0.22) }
-.g-field .g-lab { margin: 0 0 4px }
-.g-field textarea { width: 100%; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; resize: none; overflow: hidden; outline: 0; font: inherit; font-size: 1rem; color: var(--text) }
-.g-field.done { padding: 2px 4px; background: transparent; border-color: transparent }
-.g-field.done .g-lab { margin: 0; font-size: .62rem; font-weight: 300; opacity: .85 }
-.g-field.done textarea { font-size: 1.05rem; font-weight: 800; line-height: 1.2 }
+/* the cards: two per row on a phone, a wrapping row in the host's play area */
+.g-cards { --cw: 150px; display: flex; flex-wrap: wrap; gap: 14px 12px; padding: 14px 0 6px }
+.phone .g-cards { --cw: calc((min(100vw, 520px) - 52px) / 2); display: grid; grid-template-columns: repeat(2, var(--cw)) }
+.g-cards .gname { font-size: .95rem }
+.g-cards .g-badge { font-size: .9rem }
+/* my notes: one ruled page that grows with the text */
+.g-notes { display: block }
+.g-notes textarea { --line: 30px; display: block; width: 100%; min-height: calc(var(--line) * 4 + 14px); padding: 6px 14px 8px; resize: none; overflow: hidden; font-size: 1.05rem; line-height: var(--line);
+  background: repeating-linear-gradient(transparent 0 calc(var(--line) - 1px), rgb(var(--ink) / 0.16) calc(var(--line) - 1px) var(--line)) 0 6px, var(--field); background-clip: padding-box }
 .g-scores .pr.me { border-color: var(--cyan) }
 .g-tick { color: var(--ok); font-style: normal }
 /* host controls */

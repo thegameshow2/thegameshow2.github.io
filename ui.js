@@ -18,6 +18,8 @@ export const byScore = (a, b) => b[1].score - a[1].score || a[1].num - b[1].num;
 export const teamTotals = (players, teams) => Object.entries(teams || {})
   .map(([id, t]) => ({ id, t, score: Object.values(players || {}).filter(p => p.team === id).reduce((a, p) => a + p.score, 0) }))
   .sort((a, b) => b.score - a.score);
+// who picks the next tile: the last player who answered correctly (or was chosen by the host), else the first player who joined
+export const pickerOf = (players, id) => players?.[id] ? id : Object.entries(players || {}).sort(byNum)[0]?.[0] ?? null;
 export const nextNum = players => Math.max(0, ...Object.values(players).map(p => p.num)) + 1;
 
 // all tile keys of a board made of categories x clues, e.g. ["0-0","0-1","1-0"]
