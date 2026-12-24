@@ -31,9 +31,13 @@
 import { setHtml, arr } from "../ui.js";
 import jeopardy from "./jeopardy.js";
 import tier from "./tier.js";
-import guess from "./guess.js";
+// Guess Who is loaded on its own: if its files are missing from the site (an upload that skipped the modes folder), the rest of the
+// site still works with Jeopardy and Tier, and the console says exactly what is missing.
+let guess = null;
+try { guess = (await import("./guess.js")).default; }
+catch (err) { console.error("Guess Who could not load (check that modes/guess.js, guess-logic.js, guess-phone.js, guess-host.js and guess-display.js are uploaded):", err); }
 
-export const MODES = { jeopardy, tier, guess };
+export const MODES = { jeopardy, tier, ...(guess ? { guess } : {}) };
 export const modeOf = b => MODES[b?.type] || jeopardy;
 
 // a mode that forgets a hook fails loudly in the console instead of half-working in the middle of a game
@@ -61,7 +65,7 @@ export function createSessionMount(surface, el, getEnv) {
     const m = board ? modeOf(board) : null, want = m?.kind === "session" ? m.id : null;
     if (want === id) return !!id;
     un?.(); un = null; el.innerHTML = ""; id = want;
-    document.body.dataset.session = want || "";
+    if (want) document.body.dataset.session = want; else delete document.body.dataset.session;   // an empty attribute would still match [data-session] in style.css
     if (want) un = m[surface].mount(el, getEnv()) || null;
     return !!want;
   };
