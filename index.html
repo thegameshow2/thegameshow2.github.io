@@ -44,7 +44,7 @@ watch("teamsOn", v => { teamsOn = !!v; render(); });
 watch("buzz", v => {
   buzz = v || {};
   const wid = buzz.winner || null;
-  if (wid && wid !== lastW) sfx("buzz");
+  if (wid && wid !== lastW) { sfx("buzz"); scenes.clear(); }   // show who buzzed, not the last result
   lastW = wid;
   if (buzz.open && !lastOpen) sfx("open");
   lastOpen = !!buzz.open;
@@ -59,7 +59,7 @@ catch (e) { $("qr").parentElement.hidden = true; }
 // ----- answer timer, CORRECT/WRONG, leaderboard: the shared scenes (scenes.js), same code the phones run -----
 const scenes = createScenes({
   els: { flash: $("flash"), lb: $("lb"), to: $("to"), tn: $("tn") },
-  state: () => ({ players, teams, teamsOn }),
+  state: () => ({ players, teams, teamsOn, live: !!clue }),
   sfx,
   onTimer: visible => { $("tn").hidden = !visible; if (visible) scheduleFit(); },
   onResultDone: () => maybeWinner(),
@@ -117,7 +117,7 @@ function renderClue() {
   if (!clue) { $("oi").innerHTML = ""; sig = ""; counting = false; cdKey = null; cdTok++; ov.classList.remove("counting"); return; }
 
   const w = buzz.winner && players[buzz.winner];
-  if (clue.key !== cdKey) { cdKey = clue.key; counting = true; runCount(); }
+  if (clue.key !== cdKey) { cdKey = clue.key; counting = true; scenes.clear(); runCount(); }
   const { h1, h2 } = modeOf(board).header(clue, board, counting);   // the mode writes the two title lines
   setHtml($("oc"), `<div class="h1">${h1}</div><div class="h2">${h2}</div>`);
   $("oq").textContent = clue.question || "";
@@ -144,7 +144,36 @@ function renderScores() {
     row(`${i === 0 && p.score > 0 ? " lead" : ""}${id === buzz.winner ? " hot" : ""}${buzz.out?.[id] ? " out" : ""}${i % 2 ? " alt" : ""} k${(Math.max(1, p.num) - 1) % 5}`, i + 1, tdot(p) + esc(p.name), p.score, ` style="--p:${(Math.max(0, p.score) / top).toFixed(3)};--i:${i}"`)).join("") + `</div>`;
   setHtml($("sb"), list.length ? teamHtml + playerHtml : '<p class="small">Waiting for players. Scan the code to join.</p>');
 }
-function render() { $("title").textContent = board.name || "Game Show"; paintBoard($("board"), board, used); renderClue(); renderScores(); }
+function render() { $("title").textContent = board.name || "Game Show"; if (paintBoard($("board"), board, used)) boardSig = ""; renderClue(); renderScores(); scheduleBoardFit(); }
+
+// ----- the whole board always fits on the screen -----
+// A tall board (many tiers/levels, or many teams under it) is first packed tighter (.stage.fit in style.css), then zoomed out until it fits.
+// Narrow windows (the one-column layout, up to 980px) scroll as usual.
+let boardSig = "", boardRaf = 0;
+const MIN_ZOOM = 0.35;
+const scheduleBoardFit = () => { boardRaf ||= requestAnimationFrame(() => { boardRaf = 0; fitBoard(); }); };
+function fitBoard() {
+  if (document.body.dataset.session) return;   // Guess Who draws its own view
+  const stage = document.querySelector(".stage"), main = stage.querySelector(".main"), sb = stage.querySelector(".scoreblock"), join = stage.querySelector(".joinbox"), el = $("board");
+  const sig = [innerWidth, innerHeight, document.documentElement.dataset.theme, sb.offsetHeight].join("|");
+  if (sig === boardSig) return;                // nothing that changes the size has changed
+  stage.classList.remove("fit", "fitside"); el.style.zoom = sb.style.zoom = "";
+  const css = getComputedStyle(stage), pad = parseFloat(css.paddingTop) + parseFloat(css.paddingBottom), wide = innerWidth > 980;
+  const under = () => sb.offsetTop >= main.offsetTop + main.offsetHeight ? sb.offsetHeight + parseFloat(css.rowGap) : 0;   // scores under the board (Prime Time, Board Game Night)
+  const fits = () => Math.max(main.offsetHeight, under() ? join.offsetHeight : 0) + under() + pad <= innerHeight;
+  const side = () => under() > 0 || sb.getBoundingClientRect().height + parseFloat(css.rowGap) + join.offsetHeight + pad <= innerHeight;   // scores + QR in the side column
+  const zoomOut = (box, ok) => { let lo = MIN_ZOOM, hi = 1; for (let i = 0; i < 7; i++) { const z = (lo + hi) / 2; box.style.zoom = z; if (ok()) lo = z; else hi = z; } box.style.zoom = lo; };
+  if (wide && !fits()) {
+    stage.classList.add("fit");
+    if (!fits()) zoomOut(el, fits);
+  }
+  if (wide && !side()) { stage.classList.add("fitside"); if (!side()) zoomOut(sb, side); }   // many teams and players: compact rows first, then zoom
+  boardSig = [innerWidth, innerHeight, document.documentElement.dataset.theme, sb.offsetHeight].join("|");
+}
+const refitBoard = () => { boardSig = ""; scheduleBoardFit(); };
+addEventListener("themechange", refitBoard);
+addEventListener("resize", scheduleBoardFit);
+document.fonts?.addEventListener("loadingdone", refitBoard);
 
 // ----- sound buttons -----
 $("snd").onclick = () => { ctx().resume(); $("snd").hidden = true; $("mute").hidden = false; $("mute").textContent = SFX.on ? "🔊" : "🔇"; sfx("open"); };

@@ -45,7 +45,7 @@ let firstBuzz = true, lastWin = null, lastOpen = false;
 watch("buzz", v => {
   buzz = v || {};
   const win = buzz.winner || null, open = !!buzz.open;
-  if (!firstBuzz) { if (win && win !== lastWin) sfx("buzz"); if (open && !lastOpen) sfx("open"); }
+  if (!firstBuzz) { if (win && win !== lastWin) { sfx("buzz"); scenes.clear(); } if (open && !lastOpen) sfx("open"); }
   firstBuzz = false; lastWin = win; lastOpen = open;
   render();
 });
@@ -57,7 +57,7 @@ watch("clue", v => {
   clue = v;
   if (firstClue) { firstClue = false; cdKey = v?.key ?? null; }
   else if (!v) { cdKey = null; stopCount(); }
-  else if (v.key !== cdKey) { cdKey = v.key; startCount(); }
+  else if (v.key !== cdKey) { cdKey = v.key; scenes.clear(); startCount(); }
   render();
 });
 watch("media", v => { media = v || {}; render(); });
@@ -69,7 +69,7 @@ watch("used", v => { used = v || {}; render(); });
 const scenes = createScenes({
   sfx,
   els: { flash: $("flash"), lb: $("lb"), to: $("to"), tn: $("tn") },
-  state: () => ({ players, teams, teamsOn }),
+  state: () => ({ players, teams, teamsOn, live: !!clue }),
   onTimer: (visible, v) => { $("ptimer").hidden = !visible; if (visible && v) $("tname").textContent = (players[v.id]?.name || "Someone") + " is answering"; },
 });
 watch("timer", scenes.timerUpdate);

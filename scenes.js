@@ -16,7 +16,9 @@ export const TIME = {
   lbShow: 1500,       // leaderboard visible before the names start moving
   lbMove: 1000,       // names sliding to their new positions
   lbHold: 5000,       // leaderboard stays after moving, then fades out
-  timeoutShow: 3500,  // how long the TIME OUT screen stays up
+  timeoutShow: 2000,  // how long the TIME OUT screen stays up (short: buzzers are already open again)
+  // a wrong answer while the clue is still being played: a short WRONG and straight back to the clue, no leaderboard
+  wrongHold0: 500, wrongCount: 900, wrongHold1: 700,
 };
 // the animations in style.css read their durations from these CSS variables
 export const applyTimeVars = () => { for (const [k, v] of Object.entries({ ov: TIME.overlay, pop: TIME.popIn, fade: TIME.fade, count: TIME.countStep, move: TIME.lbMove })) document.documentElement.style.setProperty("--t-" + k, v + "ms"); };
@@ -47,12 +49,12 @@ export function runCountdown(el, { sfx = () => {}, alive = () => true, done = ()
 }
 
 // els: { flash, lb, to, tn }  (the containers each page provides)
-// state(): { players, teams, teamsOn }   sfx(name, ...args): optional sounds
+// state(): { players, teams, teamsOn, live }   (live: a clue is being played right now)   sfx(name, ...args): optional sounds
 // onTimer(visible, timerData): the page shows/hides its own timer box   onResultDone(): after the leaderboard has faded
 export function createScenes({ els, state, sfx = () => {}, onTimer = () => {}, onResultDone = () => {} }) {
   const { flash: f, lb, to: toEl, tn } = els;
   const tdot = p => { const s = state(); return s.teamsOn ? dot(s.teams, p) : ""; };
-  let resTok = 0, busy = false, firstRes = true, lastRes = null;
+  let resTok = 0, busy = false, firstRes = true, lastRes = null, lateT = 0;
   let tmLive = 0, firstTimer = true, toT = 0;
 
   // ----- answer timer (started by the host after a buzz) -----
@@ -85,19 +87,23 @@ export function createScenes({ els, state, sfx = () => {}, onTimer = () => {}, o
     if (firstRes) { firstRes = false; lastRes = r?.t; return; }   // ignore whatever result was already there on page load
     if (!r || r.t === lastRes) return;
     lastRes = r.t;
-    setTimeout(() => runResult(r), r.late ? TIME.timeoutShow + TIME.fade : 0);   // a timeout result waits for the TIME OUT screen
+    clearTimeout(lateT);
+    lateT = setTimeout(() => runResult(r), r.late ? TIME.timeoutShow + TIME.fade : 0);   // a timeout result waits for the TIME OUT screen
   };
-  const stopResult = () => { resTok++; busy = false; f.className = "flash"; lb.className = "lb"; };   // cancel and hide
+  const stopResult = () => { clearTimeout(lateT); resTok++; busy = false; f.className = "flash"; lb.className = "lb"; };   // cancel and hide
+  // the game moved on (a new clue, or someone buzzed): take every scene off the clue at once
+  const clear = () => { hideTimeout(); stopResult(); };
   async function runResult(r) {
     busy = true;
-    const { players, teams, teamsOn } = state();
+    const { players, teams, teamsOn, live: clueLive } = state(), brief = !r.ok && clueLive;
     const tok = ++resTok, live = () => tok === resTok, c = r.ok ? "ok" : "no";
     lb.className = "lb"; f.className = "flash"; void f.offsetWidth;
     f.innerHTML = `<b>${r.ok ? "CORRECT!" : "WRONG!"}</b><div class="who"><span class="nm">${tdot(players[r.id])}${esc(r.name)}</span><span class="sc ${c}">${r.from}</span></div>`;
     f.className = "flash show " + c; sfx(r.ok ? "correct" : "wrong");
-    await sleep(TIME.resultHold0); if (!live()) return;
-    await countTo(f.querySelector(".sc"), r.from, r.to, TIME.scoreCount, { pulse: true, sfx }); if (!live()) return;
-    await sleep(TIME.resultHold1); if (!live()) return;
+    await sleep(brief ? TIME.wrongHold0 : TIME.resultHold0); if (!live()) return;
+    await countTo(f.querySelector(".sc"), r.from, r.to, brief ? TIME.wrongCount : TIME.scoreCount, { pulse: true, sfx }); if (!live()) return;
+    await sleep(brief ? TIME.wrongHold1 : TIME.resultHold1); if (!live()) return;
+    if (brief) { f.className = "flash out " + c; await sleep(TIME.fade); if (live()) stopResult(); return; }
 
     // leaderboard: teams on top (when enabled), then players. Each list is ranked by the old and by the new scores.
     const rows = arr(r.rows), sum = (a, k) => a.reduce((t, x) => t + x[k], 0);
@@ -125,5 +131,5 @@ export function createScenes({ els, state, sfx = () => {}, onTimer = () => {}, o
     lb.className = "lb";
     busy = false; onResultDone();
   }
-  return { timerUpdate, hideTimeout, onResult, stopResult, get busy() { return busy; } };
+  return { timerUpdate, hideTimeout, onResult, stopResult, clear, get busy() { return busy; } };
 }

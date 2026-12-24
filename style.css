@@ -336,6 +336,26 @@ button.tile:hover:not(:disabled) { filter: brightness(1.12) }
 .ladder.caps .node { width: auto; min-width: var(--nh); height: auto; min-height: var(--nh); max-width: 100%; padding: 6px clamp(14px, 1.6vw, 26px); border-radius: 999px; font-family: var(--font); font-weight: 700; font-size: clamp(.9rem, 1.7vw, 1.7rem); line-height: 1.15; text-align: center; white-space: pre-line }
 .ladder.caps .node.used { text-decoration: line-through }
 
+/* a board too tall for the big screen: pack it tighter before index.html zooms it out (see fitBoard there) */
+.stage.fit .main { min-height: 0 }
+.stage.fit .rung { padding-top: 10px; padding-bottom: 10px }
+.stage.fit .rung + .rung { margin-top: 22px }
+.stage.fit .rung + .rung::before { top: -22px; height: 22px }
+.stage:is(.fit, .fitside) .joinbox #qr img { max-width: clamp(110px, 18vh, 200px) }
+.stage.fitside .joinbox { padding-top: 14px; padding-bottom: 10px }
+.stage.fitside .joinbox h2 { margin-bottom: 6px }
+.stage.fitside .joinbox p { margin: 4px 0 0 }
+.stage.fitside .scoreblock { padding-top: 14px; padding-bottom: 12px }
+.stage.fitside .scoreblock > h2 { margin-bottom: 4px }
+.stage.fitside .sb { margin: 3px 0; padding-top: 2px; padding-bottom: 2px }
+.stage.fitside .sb .n { font-size: 1.1rem }
+.stage.fitside .sb .s { font-size: 1.35rem; line-height: 1.2 }
+.stage.fitside .sbh { margin-top: 6px }
+[data-theme="majlis"] .stage.fitside .scoreblock { padding-top: 34px }
+[data-theme="majlis"] .stage.fitside .joinbox { padding-top: 26px }
+[data-theme="tabletop"] .stage.fit .sbt { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 8px }
+[data-theme="tabletop"] .stage.fit .sbt .sb { margin: 0; padding: 4px 14px }
+
 /* ----- audio player ----- */
 .aud { display: inline-flex; align-items: center; justify-content: center }
 .aud audio { display: none }
