@@ -744,3 +744,63 @@ body[data-session]:not([data-session=""]) :is(.mhead, #board, .scoreblock) { dis
 .gh-subj input { flex: 1; min-width: 0 }
 .gh-seg { display: inline-flex; align-items: center; gap: 6px }
 .gh-seg[hidden] { display: none }
+
+/* ===== Know Me ===== (phones + host play area: .kn-*, big screen: .kd-*, host controls: .kh-*) */
+.kn-about { display: inline-block; padding: 3px 14px; border-radius: 999px; font-weight: 700; background: var(--btn); color: var(--btn-text) }
+.kn-text { margin: 10px 0 14px; font-size: 1.5rem; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere }
+.kn-wait { margin: 12px 0 0; font-weight: 600; color: var(--muted) }
+.kn-opts { display: grid; gap: 10px; margin: 12px 0 }
+.kn-opt { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; width: 100%; min-height: 58px; padding: 10px 14px 10px 24px; overflow: hidden; text-align: left; font-size: 1.1rem; font-weight: 700; color: var(--text); background: rgb(var(--ink) / 0.08); border: 2px solid rgb(var(--ink) / 0.25); border-radius: calc(var(--radius) * .8); box-shadow: none }
+.kn-opt::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 10px; background: var(--kc) }
+.kn-opt.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent) }
+.kn-opt > * { position: relative }
+.kn-name { flex: 1; min-width: 0; overflow-wrap: anywhere }
+.kn-opt b { font-family: var(--display); font-weight: var(--display-weight); font-size: 1.6rem; line-height: 1; color: var(--accent) }
+.kn-who:empty { display: none }
+.kn-opts .kn-who { flex-basis: 100% }
+.kn-step { display: inline-flex; align-items: center; gap: 6px }
+.kn-step b { min-width: 1.6em; text-align: center }
+.kn-step button { width: 46px; height: 46px; padding: 0; font-size: 1.5rem; line-height: 1; touch-action: manipulation }
+.kn-left { margin-top: 10px; font-weight: 700 }
+.kn-left b { font-size: 1.5rem; color: var(--accent) }
+.kn-left.ok, .kn-left.ok b { color: var(--ok) }
+.kn-main { width: 100%; margin-top: 6px; padding: 14px; font-size: 1.1rem }
+.kn-gain { font-family: var(--display); font-weight: var(--display-weight); font-size: 1.6rem; color: var(--muted) }
+.kn-gain.ok { font-size: 2.6rem; line-height: 1.1; color: var(--ok) }
+.kn-in { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 }
+.kn-in input { width: 100% }
+.kn-body .kn-in { grid-template-columns: 1fr }
+.kn-body p { margin-top: 0 }
+.kn-err { margin: 0 }
+.kn-err:empty, .kn-msg:empty { display: none }
+.kn-form { padding: 14px; border-radius: calc(var(--radius) * .8); border: 1.5px dashed rgb(var(--ink) / 0.35) }
+.kn-q { display: block; width: 100% }
+.kn-tip { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin-top: 8px }
+.kn-added { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 8px 12px; border-radius: 12px; background: rgb(var(--ink) / 0.07) }
+.kn-added span { flex: 1; min-width: 0; overflow-wrap: anywhere }
+/* host controls */
+.kh-q .clue { margin: 0 0 4px }
+.kh-q p { margin: 0 0 8px }
+.gh-top select { padding: 4px 8px }
+/* big screen */
+.kd-cols { display: grid; grid-template-columns: 1.7fr 1fr; gap: 30px; align-items: start }
+.kd-cols.one { grid-template-columns: 1fr }
+.kd-main .kn-about { font-size: clamp(1rem, 1.7vw, 1.7rem) }
+.kd-q { margin: 1.4vh 0 2.4vh; font-size: clamp(1.8rem, min(3.6vw, 6.4vh), 4rem); font-weight: 800; line-height: 1.12; overflow-wrap: anywhere }
+.kd-how { margin: 2vh auto; font-size: clamp(1.1rem, 1.9vw, 1.9rem); color: var(--muted) }
+.kd-opts { display: grid; gap: clamp(8px, 1.5vh, 16px); margin-bottom: 2vh }
+.kd-opt { min-height: clamp(60px, 10.5vh, 116px); padding: 8px 22px 8px 34px; font-size: clamp(1.2rem, min(2.2vw, 4vh), 2.4rem) }
+.kd-opt::before { width: 14px }
+.kd-opt .kn-name { flex: 1 1 40% }
+.kd-opt .kn-who { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px }
+.kd-opt .g-chip { margin: 0; font-size: .62em; background: var(--frame) }
+.kd-opt .g-chip.in { animation: rise .5s ease-out both }
+.kd-opt b { min-width: 1.3em; text-align: right; font-size: 1.7em }
+.kd-opt .kd-bar { position: absolute; left: 0; top: 0; bottom: 0; width: var(--w); background: color-mix(in srgb, var(--kc) 34%, transparent) }
+.kd-bar.go { animation: kdbar .9s cubic-bezier(.2, .9, .3, 1) both }
+@keyframes kdbar { from { width: 0 } }
+.kd-opt.best { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent) }
+.kd-side .gd-row { padding: 9px 16px; gap: 10px; font-size: clamp(1.05rem, 1.7vw, 1.8rem) }
+.kd .gd-row .n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.kd .gd-tag { font-size: .8em }
+@media (max-width: 1100px) { .kd-cols { grid-template-columns: 1fr } }

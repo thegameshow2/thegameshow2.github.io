@@ -97,14 +97,18 @@ $("load").onclick = async () => {
   const id = $("boards").value, b = builtin(id) ? builtin(id).blank() : lib[id]; if (!b) return;
   if (Object.keys(used).length && !confirm("Loading a board resets the tiles. Continue?")) return;
   if (gphase === "playing" && !confirm("A Guess Who game is in progress. Loading a board ends it. Continue?")) return;
+  if (["ask", "reveal"].includes(know?.phase) && !confirm("A Know Me game is in progress. Loading a board ends it. Continue?")) return;
   await pubBoard(norm(b));
-  set(R("boardId"), id); set(R("start"), Date.now()); set(R("used"), null); set(R("clue"), null); set(R("buzz"), { open: false }); set(R("guess"), null); set(R("picker"), null);
+  set(R("boardId"), id); set(R("start"), Date.now()); set(R("used"), null); set(R("clue"), null); set(R("buzz"), { open: false }); set(R("guess"), null); set(R("picker"), null); clearKnow(id === boardId);
 };
 watch("picker", v => { picker = v; render(); });
 
 // ----- players, buzz, clue, used -----
-let gphase = null;
+let gphase = null, know = null;
 watch("guess/phase", v => { gphase = v; });
+watch("know", v => { know = v; });
+// Know Me back to its lobby. keep: the questions people added (and have not been asked yet) stay
+const clearKnow = keep => { set(R("know"), keep && know?.sug ? { sug: know.sug } : null); set(LIB("know"), null); };
 watch("players", v => { players = v || {}; render(); });
 watch("buzz", v => { buzz = v || {}; render(); watchTimer(); });
 watch("used", v => { used = v || {}; render(); });
@@ -261,14 +265,15 @@ $("players").onclick = e => {
 };
 $("reset").onclick = () => {
   if (!confirm("Reset all scores and the board?")) return;
-  set(R("used"), null); set(R("clue"), null); set(R("buzz"), { open: false }); set(R("start"), Date.now()); set(R("guess"), null); set(R("picker"), null);
+  set(R("used"), null); set(R("clue"), null); set(R("buzz"), { open: false }); set(R("start"), Date.now()); set(R("guess"), null); set(R("picker"), null); clearKnow(true);
   Object.keys(players).forEach(id => set(R(`players/${id}/score`), 0));
 };
 // start over with an empty room. Teams, the loaded board, the theme and the room's boards stay.
 $("hard").onclick = () => {
-  if (!confirm("HARD RESET this room?\n\nThis removes every player, all points, and every image, photo and link they submitted. Everyone has to join again.\n\nYour boards, teams and theme stay. This cannot be undone.")) return;
+  if (!confirm("HARD RESET this room?\n\nThis removes every player, all points, and every image, photo, link and question they submitted. Everyone has to join again.\n\nYour boards, teams and theme stay. This cannot be undone.")) return;
   set(R("buzz"), { open: false });
   for (const p of ["clue", "timer", "result", "used", "media", "guess", "react", "picker", "requests", "players"]) set(R(p), null);
+  clearKnow(false);
   set(R("start"), Date.now());
 };
 bindAudio($("pv"));
