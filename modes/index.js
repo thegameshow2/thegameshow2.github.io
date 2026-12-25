@@ -32,13 +32,15 @@
 import { setHtml, arr } from "../ui.js";
 import jeopardy from "./jeopardy.js";
 import tier from "./tier.js";
-// Guess Who is loaded on its own: if its files are missing from the site (an upload that skipped the modes folder), the rest of the
-// site still works with Jeopardy and Tier, and the console says exactly what is missing.
-let guess = null;
+// Guess Who and Know Me are loaded on their own: if their files are missing from the site (an upload that skipped the modes folder), the
+// rest of the site still works, and the console says exactly what is missing.
+let guess = null, know = null;
 try { guess = (await import("./guess.js")).default; }
 catch (err) { console.error("Guess Who could not load (check that modes/guess.js, guess-logic.js, guess-phone.js, guess-host.js and guess-display.js are uploaded):", err); }
+try { know = (await import("./know.js")).default; }
+catch (err) { console.error("Know Me could not load (check that modes/know.js, know-logic.js, know-questions.js, know-phone.js, know-host.js and know-display.js are uploaded):", err); }
 
-export const MODES = { jeopardy, tier, ...(guess ? { guess } : {}) };
+export const MODES = { jeopardy, tier, ...(guess ? { guess } : {}), ...(know ? { know } : {}) };
 export const modeOf = b => MODES[b?.type] || jeopardy;
 
 // a mode that forgets a hook fails loudly in the console instead of half-working in the middle of a game
