@@ -1,5 +1,5 @@
 /* Game Show: one stylesheet for every page.
-   1) THEMES: four blocks of variables (Prime Time, Pub Quiz Print, Majlis Nights, Board Game Night). The host picks the theme
+   1) THEMES: seven blocks of variables (see theme.js for the list). The host picks the theme
       for the room; <html data-theme="..."> says which one is on. 2) COMPONENTS: shared rules that only use those variables.
    3) SIGNATURES: the details that make each theme itself (bulbs, overprint, arches, cards...), at the end of the file.
    Fonts are loaded by the <link> in each page's <head>. */
@@ -26,24 +26,29 @@
   --dock-bg: linear-gradient(#142585f5, #0a1550f5);
   --img-h: 84vh;   /* biggest an image clue may be on the big screen */
 }
-/* Pub Quiz Print: fluoro pink + blue inks on grey newsprint, printed a little off-register */
+/* Paper Print: pink + blue inks on a newsprint sheet, printed a little off-register. The sheet lies on rich blue.
+   Type is the dark "overprint" ink (where pink and blue overlap); the two bright inks only peek out at its edges, so it stays easy to read. */
 :root[data-theme="print"] {
   --font: Bitter, Georgia, serif;
-  --display: "Barlow Condensed", "TeX Gyre Heros Cn", "Arial Narrow", sans-serif; --display-case: uppercase; --display-track: -.01em; --display-weight: 800;
-  --bg: radial-gradient(#1e2a5c18 1px, transparent 1.4px) 0 0 / 5px 5px, #e3e5e0;
-  --ink: 30 42 92;  --text: #1e2a5c;  --muted: #5a6385;  --line: #2457d655;
-  --accent: #e2347e;  --accent2: #2457d6;  --head: #2457d6;
-  --ok: #1d4fc4; --no: #d42a74; --ok-bg: #e3e5e0f5; --no-bg: #e3e5e0f5;
+  --display: "Archivo Narrow", "Arial Narrow", sans-serif; --display-case: uppercase; --display-track: -.02em; --display-weight: 700;
+  --over: #241a6b; --blue: #2457d6; --pink: #ff4f9a;
+  --off: .055em -.05em 0 #ff4f9a, -.045em .045em 0 #2457d6;   /* the two inks, off-register */
+  --sheet: radial-gradient(#1e2a5c1c 1px, transparent 1.4px) 0 0 / 6px 6px, #e5e7e2;
+  --edge: clamp(12px, 2.1vw, 40px);   /* how much blue shows around the sheet */
+  --wall: #2457d6; --bg: var(--wall); --sheet-shadow: 0 10px 34px #0b1f6655;
+  --ink: 30 42 92;  --text: #1b2452;  --muted: #434c70;  --line: #2457d655;
+  --accent: #bb1259;  --accent2: #1c49bd;  --head: #1c49bd;
+  --ok: #1c49bd; --no: #bb1259; --ok-bg: #e5e7e2; --no-bg: #e5e7e2;
   --radius: 6px;
-  --panel: transparent; --panel-border: 2px dashed #2457d688; --panel-shadow: none;
-  --field: #ffffffa0;
-  --btn: #2457d6; --btn-text: #fff; --btn-border: 0; --btn-shadow: 3px -2px 0 #ff4f9acc; --btn-radius: 6px;
-  --good: #ff4f9a; --good-text: #fff;
-  --tile: transparent; --tile-text: #2457d6; --tile-radius: 0; --tile-shadow: none; --tile-used: transparent;
-  --cat: transparent; --cat-text: #2457d6;
-  --scene: radial-gradient(#1e2a5c18 1px, transparent 1.4px) 0 0 / 5px 5px, #e3e5e0; --scene-text: #1e2a5c;
+  --panel: #ffffff59; --panel-border: 2px dashed #2457d688; --panel-shadow: none;
+  --field: #ffffffc0;
+  --btn: #2457d6; --btn-text: #fff; --btn-border: 0; --btn-shadow: 3px -2px 0 #ff4f9a; --btn-radius: 6px;
+  --good: #cf1f6b; --good-text: #fff;
+  --tile: transparent; --tile-text: #241a6b; --tile-radius: 0; --tile-shadow: none; --tile-used: transparent;
+  --cat: transparent; --cat-text: #1c49bd;
+  --scene: var(--sheet); --scene-text: #1b2452;
   --frame: #c9ccd6; --hot: #ff4f9a;
-  --dock-bg: radial-gradient(#1e2a5c14 1px, transparent 1.4px) 0 0 / 5px 5px, #eceee9f7;
+  --dock-bg: radial-gradient(#1e2a5c14 1px, transparent 1.4px) 0 0 / 6px 6px, #eff1ec;
 }
 /* Majlis Nights: an evening gathering. Indigo night, sand arches, saffron numbers, a star lattice */
 :root[data-theme="majlis"] {
@@ -85,6 +90,68 @@
   --dock-bg: #fffdf7;
   /* one colour per category / tier, in order */
   --k0: #ff5a36; --k1: #ffc41f; --k2: #2fd38a; --k3: #3d6bff; --k4: #a45cff;
+}
+/* Departures: an airport hall. Dark board, yellow signs, every number on split flaps */
+:root[data-theme="departures"] {
+  --font: Overpass, "Segoe UI", system-ui, sans-serif;
+  --display: "Sofia Sans Extra Condensed", "Arial Narrow", sans-serif; --display-case: uppercase; --display-track: .01em; --display-weight: 800;
+  --flap: linear-gradient(#2a3038 0 49%, #0b0d10 49% 51.5%, #1b2026 51.5%);
+  --wall: #ffc72c; --bg: var(--wall); --sheet: #2b3138; --sheet-shadow: 0 8px 26px #5a410055; --edge: clamp(10px, 1.7vw, 32px);
+  --ink: 246 241 228;  --text: #f6f1e4;  --muted: #b9c0c7;  --line: #ffffff2e;
+  --accent: #ffc72c;  --accent2: #ffe08a;  --head: #ffc72c;
+  --ok: #5fd592; --no: #ff9a8a; --ok-bg: #1d4a35; --no-bg: #55241f;
+  --radius: 8px;
+  --panel: #1f242a; --panel-border: 0; --panel-shadow: none;
+  --field: #ffffff14;
+  --btn: #ffc72c; --btn-text: #1b2026; --btn-border: 0; --btn-shadow: none; --btn-radius: 7px;
+  --good: #46c07a; --good-text: #0b1a11;
+  --tile: #1f242a; --tile-text: #f6f1e4; --tile-radius: 6px; --tile-shadow: none; --tile-used: #252b31;
+  --cat: #ffc72c; --cat-text: #1b2026;
+  --scene: #2b3138; --scene-text: #f6f1e4;
+  --frame: #171b20; --hot: #ffc72c;
+  --dock-bg: #1b2026;
+}
+/* Sticker Album: match day. A sky-blue page in a red cover, glossy stickers with white borders */
+:root[data-theme="album"] {
+  --font: Signika, system-ui, sans-serif;
+  --display: "Bowlby One", "Archivo Black", sans-serif; --display-case: none; --display-track: 0; --display-weight: 400;
+  --gloss: linear-gradient(115deg, #ffffff38 0 24%, #0000 24% 61%, #00000018 61%);
+  --wall: #c4163f; --bg: var(--wall); --sheet: linear-gradient(115deg, #0000 0 56%, #ffffff50 56% 68%, #0000 68% 72%, #ffffff50 72% 76%, #0000 76%), #a9dcf5; --sheet-shadow: 0 8px 26px #4a061866; --edge: clamp(10px, 1.7vw, 32px);
+  --ink: 29 42 107;  --text: #1d2a6b;  --muted: #39477f;  --line: #1d2a6b44;
+  --accent: #a50f33;  --accent2: #1f3bb0;  --head: #1d2a6b;
+  --ok: #075a3d; --no: #a50f33; --ok-bg: #b9ecd3; --no-bg: #f9c6d0;
+  --radius: 10px;
+  --panel: #fff; --panel-border: 0; --panel-shadow: 0 5px 9px #1d2a6b33;
+  --field: #fff;
+  --btn: #1d2a6b; --btn-text: #fff; --btn-border: 0; --btn-shadow: 0 3px 6px #1d2a6b40; --btn-radius: 8px;
+  --good: #0b7b54; --good-text: #fff;
+  --tile: #2b45b8; --tile-text: #fff; --tile-radius: 9px; --tile-shadow: 0 1px 0 #1d2a6b33, 0 5px 9px #1d2a6b40; --tile-used: #ffffff66;
+  --cat: #1d2a6b; --cat-text: #fff;
+  --scene: var(--sheet); --scene-text: #1d2a6b;
+  --frame: #dcebf7; --hot: #ffdc3a;
+  --dock-bg: #fff;
+  --k0: #c4163f; --k1: #2b45b8; --k2: #0d8a5f; --k3: #ffdc3a; --k4: #7a3fc0;
+}
+/* Pool Party: a summer pool seen from above, with a coral deck around it */
+:root[data-theme="pool"] {
+  --font: "Josefin Sans", system-ui, sans-serif;
+  --display: Shrikhand, Georgia, serif; --display-case: none; --display-track: 0; --display-weight: 400;
+  --wall: #ff7d66; --bg: var(--wall); --sheet-shadow: 0 0 0 5px #fbfdfb, 0 10px 26px #7a2414aa; --edge: clamp(14px, 1.9vw, 36px);
+  --sheet: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='120' viewBox='0 0 170 120'%3E%3Cg fill='none' stroke='%23fff' stroke-opacity='.13' stroke-width='5' stroke-linecap='round'%3E%3Cpath d='M0 22Q30 4 58 24T118 20T170 22M58 24Q50 56 74 72T118 104M118 20Q138 48 122 66T74 72M0 84Q34 62 74 72M122 66Q150 70 170 84M118 104Q146 104 170 84M118 104V120M118 0V20M0 84Q16 108 58 112Q92 116 118 104'/%3E%3C/g%3E%3C/svg%3E"), #21b9cb;
+  --ink: 11 51 80;  --text: #0b3350;  --muted: #0f3f5e;  --line: #0b335044;
+  --accent: #8c1c0e;  --accent2: #083d66;  --head: #0b3350;
+  --ok: #07492f; --no: #8c1c0e; --ok-bg: #7fe0c4; --no-bg: #ffab9a;
+  --radius: 12px;
+  --panel: #fbfdfb; --panel-border: 0; --panel-shadow: 0 5px 0 #0b7f9c88;
+  --field: #fff;
+  --btn: #0b3350; --btn-text: #fff; --btn-border: 0; --btn-shadow: none; --btn-radius: 999px;
+  --good: #ffd35c; --good-text: #0b3350;
+  --tile: linear-gradient(170deg, #fff, #e6f4f3); --tile-text: #0b3350; --tile-radius: 7px; --tile-shadow: inset 0 -4px 0 #b7dcdd, 0 3px 0 #0b7f9c88; --tile-used: #0b7f9c45;
+  --cat: #0b3350; --cat-text: #fff;
+  --scene: var(--sheet); --scene-text: #0b3350;
+  --frame: #d5eef0; --hot: #ffd35c;
+  --dock-bg: #fbfdfb;
+  --k0: #ffd35c; --k1: #ff7d66; --k2: #ffffff; --k3: #8e4bd0; --k4: #2fc98a;
 }
 /* older names kept so every rule (and the Guess Who files) can keep using them */
 :root { --gold: var(--accent); --cyan: var(--accent2); --lilac: var(--head); --shadow: #0005; --g: var(--btn) }
@@ -146,9 +213,12 @@ option { color: #000 }
 .themepick button.on { box-shadow: inset 0 0 0 2.5px var(--accent) }
 .themepick i { width: 22px; height: 22px; border-radius: 50%; flex: none; box-shadow: 0 0 0 1.5px #0003 }
 .themepick i.studio { background: conic-gradient(#ffc83d 0 25%, #1a3bcc 0 75%, #e8322e 0) }
-.themepick i.print { background: conic-gradient(#ff4f9a 0 40%, #2457d6 0 80%, #e3e5e0 0) }
+.themepick i.print { background: conic-gradient(#2457d6 0 40%, #ff4f9a 0 65%, #241a6b 0 82%, #e5e7e2 0) }
 .themepick i.majlis { background: conic-gradient(#f2a93b 0 30%, #1c1548 0 65%, #1f6b5a 0 85%, #e9cfa6 0) }
 .themepick i.tabletop { background: conic-gradient(#ff5a36 0 25%, #ffc41f 0 50%, #2fd38a 0 75%, #3d6bff 0) }
+.themepick i.departures { background: conic-gradient(#2b3138 0 50%, #ffc72c 0 85%, #f6f1e4 0) }
+.themepick i.album { background: conic-gradient(#c4163f 0 30%, #a9dcf5 0 60%, #1d2a6b 0 80%, #ffdc3a 0) }
+.themepick i.pool { background: conic-gradient(#21b9cb 0 45%, #ff7d66 0 75%, #fbfdfb 0 88%, #0b3350 0) }
 .p { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; padding: 10px 12px; border-radius: calc(var(--radius) * .8); margin: 8px 0; background: rgb(var(--ink) / 0.06); border: 1px solid rgb(var(--ink) / 0.14) }
 .p.hot { border-color: var(--hot); box-shadow: 0 0 0 2px var(--hot) }
 .p > b:first-child { color: var(--muted); min-width: 2.2em }
@@ -202,6 +272,12 @@ button.danger { color: var(--no); box-shadow: inset 0 0 0 2px var(--no) }
 .dock input[type=checkbox]:checked::after { transform: translateX(14px) }
 @media (max-width: 1150px) { .dockmain { grid-template-columns: 1fr 1fr } .dm-opts { grid-column: 1 / -1 } }
 @media (max-width: 760px) { .dock { flex-direction: column } .dockqr { display: none } .dockmain { grid-template-columns: 1fr } kbd { display: none } }
+
+/* uploaded reaction sounds (host panel, sounds.js) */
+.rs-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 0 12px }
+.rs-list .rx-svg { width: 46px; flex: none }
+.rs-list .n { min-width: 0 }
+.rs-list .n .small { display: block; font-weight: 400 }
 
 /* ----- boards (host panel + big screen + phones) ----- */
 .board { display: grid; gap: 8px }
@@ -450,12 +526,12 @@ body.reacts .mutebtn { right: 8px; bottom: calc(9px + env(safe-area-inset-bottom
 body.reacts .mutebtn span { display: none }
 .rx-svg { overflow: visible }
 .rx-side { position: fixed; z-index: 45; right: 0; top: 14vh; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none }
-.rx-b { --rw: 118px; width: var(--rw); pointer-events: none }
-.stage ~ .rx-side .rx-b, .stage ~ .rx-pop { --rw: clamp(130px, 13vw, 230px) }
+.rx-b { --rw: 102px; width: var(--rw); pointer-events: none }
+.stage ~ .rx-side .rx-b, .stage ~ .rx-pop { --rw: clamp(112px, 11.2vw, 198px) }
 .rx-b svg { display: block; width: 100%; filter: drop-shadow(0 5px 8px #0007) }
 .rx-slide { padding-right: 10px; box-sizing: content-box; text-align: center; animation: rxslide .4s cubic-bezier(.2, 1.5, .4, 1) both }
-.rx-pop { position: fixed; z-index: 45; text-align: center; transform-origin: 85% 95%; animation: rxpop .35s cubic-bezier(.2, 1.7, .4, 1) both }
-.rx-pop.flip { transform-origin: 15% 95% }
+.rx-pop { position: fixed; z-index: 45; text-align: center; transform-origin: 83% 95%; animation: rxpop .35s cubic-bezier(.2, 1.7, .4, 1) both }
+.rx-pop.flip { transform-origin: 17% 95% }
 .rx-pop.flip svg { transform: scaleX(-1) }
 .rx-name { display: inline-block; max-width: 100%; margin-top: -2px; padding: 2px 10px; border-radius: 999px; font-size: clamp(.8rem, 1.3vw, 1.3rem); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff; background: #000 }
 .rx-b.out { opacity: 0; transition: opacity .25s }
@@ -541,31 +617,60 @@ input[type=radio], input[type=checkbox] { accent-color: var(--accent2) }
 [data-theme="studio"] .flash.ok b { text-shadow: 0 0 70px #22c55e } [data-theme="studio"] .flash.no b { text-shadow: 0 0 70px #ef4444 }
 
 /* the score-column themes have the whole height for the board */
-:is([data-theme="print"], [data-theme="majlis"]) .main .tile { padding: clamp(12px, 4.4vh, 56px) 0 }
+[data-theme="majlis"] .main .tile { padding: clamp(12px, 4.4vh, 56px) 0 }
 
-/* ---------- Pub Quiz Print ---------- */
-/* two inks printed slightly off-register: blue type with a pink copy nudged up and right */
-[data-theme="print"] :is(h1, .tile, .node, .cd, .tn, .flash b, .champ b, .to b, .lb h2, .phead .nm, .overlay .cl .h1) { color: #2457d6; text-shadow: .06em -.04em 0 #ff4f9acc }
-[data-theme="print"] .flash.no b, [data-theme="print"] .to b { color: #e2347e; text-shadow: .06em -.04em 0 #2457d6aa }
-[data-theme="print"] h2 { color: #e2347e }
+/* ---------- the sheet: Paper Print, Departures, Sticker Album, Pool Party ----------
+   the page is a sheet (--sheet) lying on a coloured wall (--wall) that shows around it (--edge): on the big screen, phones, host, editor and home */
+:is([data-theme="print"], [data-theme="departures"], [data-theme="album"], [data-theme="pool"]) .stage { position: relative; isolation: isolate; padding: calc(var(--edge) + 24px) calc(var(--edge) + 34px); column-gap: 38px }
+:is([data-theme="print"], [data-theme="departures"], [data-theme="album"], [data-theme="pool"]) .stage::before { content: ""; position: absolute; z-index: -1; inset: var(--edge); background: var(--sheet); box-shadow: var(--sheet-shadow) }
+:is([data-theme="print"], [data-theme="departures"], [data-theme="album"], [data-theme="pool"]) .corner { right: calc(var(--edge) + 14px); bottom: calc(var(--edge) + 14px) }
+:is([data-theme="print"], [data-theme="departures"], [data-theme="album"], [data-theme="pool"]) .roomtag { display: none }   /* the room is already named under the QR code */
+:is([data-theme="print"], [data-theme="departures"], [data-theme="album"], [data-theme="pool"]) body { display: flow-root }
+:is([data-theme="print"], [data-theme="departures"], [data-theme="album"], [data-theme="pool"]) .wrap { --m: clamp(10px, 1.8vw, 26px); width: calc(100% - 2 * var(--m)); min-height: calc(100vh - 2 * var(--m)); margin: var(--m) auto; background: var(--sheet); box-shadow: var(--sheet-shadow) }
+:is([data-theme="print"], [data-theme="departures"], [data-theme="album"], [data-theme="pool"]) .phone .g-cards { --cw: calc((min(100vw, 520px) - 72px) / 2) }
+:is([data-theme="print"], [data-theme="departures"], [data-theme="album"], [data-theme="pool"]) :is(.overlay, .flash, .lb, .to, .champ) { border: var(--edge) solid var(--wall) }
+:is([data-theme="print"], [data-theme="departures"], [data-theme="album"], [data-theme="pool"]) .pscene { border: 10px solid var(--wall) }
+
+/* ---------- Paper Print ---------- */
+/* two inks printed off-register: dark where they overlap, a pink and a blue edge where they don't */
+[data-theme="print"] :is(h1, .tile, .node, .cd, .tn) { color: var(--over); text-shadow: var(--off) }
+[data-theme="print"] :is(.flash b, .champ b, .to b, .lb h2, .phead .nm) { color: var(--over); text-shadow: var(--off) }
+[data-theme="print"] .overlay .cl .h1 { color: var(--over); text-shadow: var(--off) }
+[data-theme="print"] :is(.flash.no b, .to b, .tn.low) { color: #a80f4f; text-shadow: .055em -.05em 0 #ff4f9a, -.045em .045em 0 #2457d6 }
+[data-theme="print"] .ladder.caps .node { text-shadow: none }   /* small words: plain dark ink */
+[data-theme="print"] h2 { color: #bb1259 }
+[data-theme="print"] :is(.s, .phead .sc, .pr em, .lbr .sc, .gd-row .s) { color: var(--text) }
+[data-theme="print"] .mhead > h1 { font-size: clamp(2.4rem, min(4.8vw, 8vh), 5rem) }
 [data-theme="print"] .board { gap: 0 }
-[data-theme="print"] .cat { border-bottom: 3px solid #2457d6; justify-items: start; text-align: left; padding: 10px 8px }
-[data-theme="print"] .tile { border-bottom: 2px dashed #2457d666; border-right: 2px dashed #2457d666 }
-/* an answered clue gets a pink rubber stamp */
-[data-theme="print"] .tile.used::after, [data-theme="print"] .node.used::after { content: "✓"; position: absolute; left: 50%; top: 50%; width: 1.5em; height: 1.5em; margin: -.75em 0 0 -.75em; display: grid; place-items: center; border: .12em solid #ff4f9a; border-radius: 50%; color: #ff4f9a; font: 700 clamp(1.2rem, 2.4vw, 2.2rem) Bitter, serif; text-shadow: none; transform: rotate(-12deg); opacity: .85 }
-[data-theme="print"] .node.used { opacity: 1; color: transparent; text-shadow: none }
-[data-theme="print"] .node { border: 2.5px solid #2457d6; background: transparent }
+[data-theme="print"] .cat { border-bottom: 3px solid var(--blue); justify-items: start; align-content: end; text-align: left; padding: 10px 8px }
+[data-theme="print"] .tile { border-bottom: 2px dashed #2457d677; border-right: 2px dashed #2457d677 }
+[data-theme="print"] .main .cat { font-size: clamp(1rem, min(1.75vw, 3vh), 1.8rem) }
+[data-theme="print"] .main .tile { font-size: clamp(1.8rem, min(4.5vw, 7.4vh), 4.8rem); padding: clamp(10px, 2.7vh, 40px) 0 }
+/* an answered clue: the number fades to a ghost under a pink rubber stamp */
+[data-theme="print"] :is(.tile, .node).used { opacity: 1; color: #2457d61a; text-shadow: .055em -.05em 0 #ff4f9a14 }
+[data-theme="print"] :is(.tile, .node).used::after { content: ""; position: absolute; left: 50%; top: 50%; width: 1.16em; height: 1.16em; margin: -.58em 0 0 -.58em; transform: rotate(-6deg);
+  background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60' fill='none' stroke='%23DB3F81' stroke-width='3.6'%3E%3Ccircle cx='30' cy='30' r='27'/%3E%3Cpath d='M21 31l7 7 12-17' stroke-width='4.4'/%3E%3C/svg%3E") }
+[data-theme="print"] .ladder.caps .node.used { color: #1b245266; text-shadow: none }
+[data-theme="print"] .node { border: 2.5px solid var(--blue); background: transparent }
 [data-theme="print"] .rung, [data-theme="print"] .lbr { border-width: 2px }
-[data-theme="print"] .sb { background: none; border: 0; border-bottom: 2px dashed #ff4f9a88; border-radius: 0; margin: 0; padding: 12px 2px }
-[data-theme="print"] .sb b { color: #e2347e }
-[data-theme="print"] .sb.hot { box-shadow: none; background: #ff4f9a22 }
-[data-theme="print"] .p, [data-theme="print"] .pr, [data-theme="print"] .prank { background: #ffffff70; border: 1.5px dashed #2457d677 }
-[data-theme="print"] .buzz { background: #ff4f9a; box-shadow: 12px -8px 0 #2457d6d9; text-shadow: none }
-[data-theme="print"] .buzz:active:not(:disabled) { transform: translate(4px, -3px); box-shadow: 6px -4px 0 #2457d6d9 }
-[data-theme="print"] .buzz:disabled { box-shadow: 8px -5px 0 #2457d655 }
-[data-theme="print"] .scoreblock { position: relative }
-[data-theme="print"] .items img { box-shadow: 8px -6px 0 #ff4f9a99 }
-[data-theme="print"] .flash.ok, [data-theme="print"] .flash.no, [data-theme="print"] .to { background: var(--scene) }
+[data-theme="print"] .rung + .rung::before { background: var(--blue) }
+/* scores: a printed tally. The join box has no frame either */
+[data-theme="print"] :is(.scoreblock, .joinbox) { padding: 0; background: none; border: 0 }
+[data-theme="print"] .scoreblock > h2 { margin: 0; padding-bottom: 10px; font-size: 1.8rem; line-height: 1; border-bottom: 3px solid var(--pink) }
+[data-theme="print"] .joinbox { text-align: left }
+[data-theme="print"] .joinbox #qr img { margin: 0 }
+[data-theme="print"] .sb { background: none; border: 0; border-bottom: 2px dashed #ff4f9aaa; border-radius: 0; margin: 0; padding: 12px 2px }
+[data-theme="print"] .sb b { font-family: var(--display); font-size: 1.2rem; color: #bb1259 }
+[data-theme="print"] .sb .n { font-weight: 700 }
+[data-theme="print"] .sb.hot { box-shadow: none; background: #ff4f9a33 }
+[data-theme="print"] :is(.p, .pr, .prank, .gd-row, .kn-opt, .g-chip, .g-pill) { background: #ffffff8c; border: 1.5px dashed #2457d688 }
+[data-theme="print"] .kn-opt.on, [data-theme="print"] .kd-opt.best { border: 2px solid var(--accent) }
+/* phone: name and score over a blue rule; the buzzer is a big dark overprinted dot */
+[data-theme="print"] .phead { border-bottom: 3px solid var(--blue) }
+[data-theme="print"] .buzz { background: #2f1a72; box-shadow: -9px 7px 0 #ff4f9a, 9px -7px 0 #2f66ea; text-shadow: none }
+[data-theme="print"] .buzz:active:not(:disabled) { transform: scale(.97); box-shadow: -3px 2px 0 #ff4f9a, 3px -2px 0 #2f66ea }
+[data-theme="print"] .buzz:disabled { filter: none; opacity: .5; box-shadow: -6px 5px 0 #ff4f9a88, 6px -5px 0 #2457d688 }
+[data-theme="print"] .items img { box-shadow: 8px -6px 0 #ff4f9a }
 
 /* ---------- Majlis Nights ---------- */
 [data-theme="majlis"] h1 { color: var(--text) }
@@ -631,7 +736,136 @@ input[type=radio], input[type=checkbox] { accent-color: var(--accent2) }
 [data-theme="tabletop"] .items img { border: 4px solid #1b1b3a; box-shadow: 8px 8px 0 #1b1b3a }
 [data-theme="tabletop"] .item { background: #fff; border: 3px solid #1b1b3a; box-shadow: 5px 5px 0 #1b1b3a }
 [data-theme="tabletop"] .edbar { border-bottom: 3px solid #1b1b3a }
-@media (max-width: 980px) { :is([data-theme="studio"], [data-theme="tabletop"]) .stage { grid-template-columns: 1fr; grid-template-areas: "main" "scores" "join" } }
+
+/* ---------- Departures ---------- */
+/* one flap per character (flaps.js) */
+[data-theme="departures"] .fl { display: inline-flex; gap: .06em; white-space: nowrap; line-height: 1; vertical-align: middle }
+[data-theme="departures"] .fl i { display: grid; place-items: center; width: .66em; height: 1.16em; padding-top: .04em; font: 800 1em/1 var(--display); letter-spacing: 0; text-transform: uppercase; color: var(--tile-text); background: var(--flap); border-radius: .07em; box-shadow: 0 .03em 0 #0007 }
+[data-theme="departures"] .mhead > h1 { display: flex; flex-wrap: wrap; gap: .12em .34em; font-size: clamp(2rem, min(3.8vw, 6.6vh), 4.2rem); color: var(--text) }
+[data-theme="departures"] .picker { border-radius: 8px }
+/* category signs, lettered like gates */
+[data-theme="departures"] .board { counter-reset: gate }
+[data-theme="departures"] .cat { display: flex; align-items: center; justify-content: flex-start; gap: .5em; padding: 7px; text-align: left; font-family: var(--font); font-weight: 800; text-transform: none; letter-spacing: 0; line-height: 1.05; overflow-wrap: anywhere }
+[data-theme="departures"] .cat::before { counter-increment: gate; content: counter(gate, upper-alpha); flex: none; display: grid; place-items: center; width: 1.65em; height: 1.8em; padding-top: .12em; border-radius: 5px; font-size: 1.1em; color: #ffc72c; background: #1b2026 }
+[data-theme="departures"] .main .cat { font-size: clamp(.9rem, min(1.35vw, 2.4vh), 1.5rem); padding: 7px }
+[data-theme="departures"] .main .tile { font-size: clamp(1.6rem, min(3.7vw, 6.5vh), 4.4rem); padding: clamp(8px, 2.7vh, 38px) 0 }
+[data-theme="departures"] .card .tile { background: #2f363e }
+[data-theme="departures"] .tile.used .fl { opacity: .45 }
+[data-theme="departures"] .tile.used .fl i { color: transparent }
+[data-theme="departures"] .pboard .cat { justify-content: center; text-align: center; padding: 6px 1px; font-size: .55rem; overflow-wrap: normal }
+[data-theme="departures"] .pboard .tile { font-size: 1rem }
+[data-theme="departures"] .pboard .cat::before { display: none }
+[data-theme="departures"] .node { border-radius: 8px; background: var(--flap) }
+[data-theme="departures"] .rung + .rung::before { background: #5a636c }
+/* scores: a list on the hall board */
+[data-theme="departures"] :is(.scoreblock, .joinbox) { padding: 0; background: none }
+[data-theme="departures"] :is(.scoreblock, .joinbox) > h2 { font-family: var(--font); font-weight: 800; text-transform: none; letter-spacing: 0; font-size: 1.5rem }
+[data-theme="departures"] .scoreblock > h2 { margin: 0; padding-bottom: 6px; border-bottom: 4px solid var(--accent) }
+[data-theme="departures"] .joinbox { text-align: left } [data-theme="departures"] .joinbox #qr img { margin: 0 }
+[data-theme="departures"] .sb { background: none; border: 0; border-bottom: 2px solid #ffffff24; border-radius: 0; margin: 0; padding: 12px 2px }
+[data-theme="departures"] .sb b { color: var(--accent); font-size: 1.2rem }
+[data-theme="departures"] .sb .n { font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis }
+[data-theme="departures"] .sb.hot { box-shadow: none; background: #ffc72c2e }
+/* phone: a boarding pass. The pass is paper, so it has its own dark inks */
+[data-theme="departures"] #game { --ink: 27 32 38; --text: #1b2026; --muted: #59616a; --accent: #9a4500; --accent2: #1b2026; --ok: #14794a; --no: #b3261e; --panel: #fff; --panel-border: 1.5px solid #1b202633;
+  position: relative; margin: 10px 0 0; padding: 0 20px 16px; overflow: hidden; color: var(--text); background: #fbf8ef; border-radius: 22px }
+[data-theme="departures"] #game::before { content: "Boarding pass"; display: block; margin: 0 -20px 8px; padding: 13px 20px 9px; text-align: left; font-weight: 800; font-size: 1.15rem; line-height: 1.2; color: #1b2026; background: #ffc72c }
+[data-theme="departures"] #game::after { content: ""; display: block; height: 40px; background: repeating-linear-gradient(90deg, #1b2026 0 3px, #0000 3px 7px, #1b2026 7px 9px, #0000 9px 15px, #1b2026 15px 20px, #0000 20px 23px) }
+[data-theme="departures"] .phead { border: 0; padding: 4px 0 0 }
+[data-theme="departures"] .phead :is(.nm, .sc) { font-family: var(--font); text-transform: none; letter-spacing: 0; color: inherit }
+[data-theme="departures"] .phead .sc { font-weight: 800 }
+[data-theme="departures"] .buzz { background: #1b2026; border: 12px solid #ffc72c; box-shadow: 0 0 0 5px #1b2026 }
+[data-theme="departures"] .buzz:active:not(:disabled) { transform: scale(.96); box-shadow: 0 0 0 5px #1b2026 }
+[data-theme="departures"] .buzz:disabled { box-shadow: 0 0 0 5px #1b2026; filter: grayscale(1); opacity: .5 }
+[data-theme="departures"] .prank { position: relative; margin: 26px -20px 14px; padding: 16px 20px 0; background: none; border: 0; border-top: 4px dotted #b9b7ae; border-radius: 0 }
+[data-theme="departures"] .prank::before, [data-theme="departures"] .prank::after { content: ""; position: absolute; top: -17px; width: 30px; height: 30px; border-radius: 50%; background: var(--sheet) }
+[data-theme="departures"] .prank::before { left: -15px } [data-theme="departures"] .prank::after { right: -15px }
+
+/* ---------- Sticker Album ---------- */
+[data-theme="album"] h1 { color: var(--text) }
+[data-theme="album"] .picker { padding: 0; background: none; color: var(--text) }
+[data-theme="album"] .cat { font-family: var(--font); font-weight: 700; border-radius: 4px }
+[data-theme="album"] .main .board { gap: clamp(7px, 1.4vh, 13px) clamp(8px, 1.1vw, 18px) }
+/* clues are stickers: a colour per row, foil for the top value, each one stuck on a little crooked */
+[data-theme="album"] .r0 { --st: #c4163f } [data-theme="album"] .r1 { --st: #2b45b8 } [data-theme="album"] .r2 { --st: #0d8a5f } [data-theme="album"] .r3 { --st: #ffdc3a } [data-theme="album"] .r4 { --st: #7a3fc0 }
+[data-theme="album"] .tile { --bw: clamp(3px, .42vw, 8px); border: var(--bw) solid #fff; background: var(--gloss), var(--st, #2b45b8) }
+[data-theme="album"] .tile.r3 { color: #1d2a6b }
+[data-theme="album"] .tile.top { color: #1d2a6b; background: repeating-linear-gradient(112deg, #ffffff80 0 5px, #0000 5px 24px), linear-gradient(112deg, #f9f3c4, #ffc7dd 18%, #c3d9ff 36%, #c7f7e2 52%, #fff3b0 68%, #e2c9ff 84%, #bfeaff) }
+[data-theme="album"] .main .tile { font-size: clamp(1.5rem, min(2.9vw, 5.1vh), 3.4rem); padding: clamp(8px, 3.3vh, 46px) 0 }
+[data-theme="album"] .tile:nth-child(8n+1) { rotate: -1.4deg } [data-theme="album"] .tile:nth-child(8n+2) { rotate: 1deg } [data-theme="album"] .tile:nth-child(8n+3) { rotate: -.5deg } [data-theme="album"] .tile:nth-child(8n+4) { rotate: 1.6deg }
+[data-theme="album"] .tile:nth-child(8n+5) { rotate: -1.1deg } [data-theme="album"] .tile:nth-child(8n+6) { rotate: .7deg } [data-theme="album"] .tile:nth-child(8n+7) { rotate: -1.8deg } [data-theme="album"] .tile:nth-child(8n) { rotate: .4deg }
+/* answered: the sticker is gone and its numbered gap is left */
+[data-theme="album"] .board .tile.used { rotate: none; border-color: transparent; outline: 3px dashed #1d2a6b77; outline-offset: -3px; font-family: var(--font); font-weight: 600; color: #1d2a6b99; background: #ffffff66; box-shadow: none }
+[data-theme="album"] .node { border: 4px solid #fff; background: var(--gloss), var(--kc) }
+[data-theme="album"] .k3 .node { color: #1d2a6b }
+[data-theme="album"] .rung + .rung::before { background: var(--text) }
+/* scores: every player has a sticker of their own */
+[data-theme="album"] :is(.scoreblock, .joinbox) { padding: 0; background: none; box-shadow: none }
+[data-theme="album"] :is(.scoreblock, .joinbox) > h2 { font-size: 1.5rem }
+[data-theme="album"] .joinbox { text-align: left } [data-theme="album"] .joinbox #qr img { margin: 0 }
+[data-theme="album"] .sb { margin: 0 0 12px; padding: 8px 14px 8px 8px; gap: 14px; background: #fff; border: 0; border-radius: 9px; box-shadow: 0 5px 9px #1d2a6b33 }
+[data-theme="album"] .sb.tm { padding-left: 14px }
+[data-theme="album"] .sb .n { font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis } [data-theme="album"] .sb .s { font-size: 1.6rem; color: var(--text) }
+[data-theme="album"] .sb.hot { box-shadow: 0 0 0 4px #ffdc3a, 0 5px 9px #1d2a6b33 }
+.k0 { --ks: #ffdc3a } .k1 { --ks: #ffdc3a } .k2 { --ks: #fff } .k3 { --ks: #c4163f } .k4 { --ks: #a9dcf5 }
+[data-theme="album"] .sbp .sb b, [data-theme="album"] .phead::before { flex: none; width: 58px; height: 62px; font-size: 0; border-radius: 5px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 72 76'%3E%3Cpath d='M29 44h14v13q-7 7-14 0z' fill='%231d2a6b'/%3E%3Ccircle cx='36' cy='32' r='16' fill='%231d2a6b'/%3E%3C/svg%3E") center / 100% 100%, radial-gradient(40% 30% at 50% 102%, var(--ks) 97%, #0000), linear-gradient(115deg, #0000 38%, #ffffff40 38% 62%, #0000 62%), var(--kc) }
+[data-theme="album"] .stage.fitside .sbp .sb b { width: 34px; height: 36px } [data-theme="album"] .stage.fitside .sb { margin-bottom: 6px }
+/* phone */
+[data-theme="album"] .phead { align-items: center; border: 0 }
+[data-theme="album"] .phead::before { content: ""; border: 5px solid #fff; border-radius: 8px; box-sizing: content-box; background-origin: border-box; box-shadow: 0 4px 8px #1d2a6b40 }
+[data-theme="album"] .phead .nm { flex: 1; min-width: 0; font-size: 1.7rem } [data-theme="album"] .phead .sc { font-size: 1.8rem; color: var(--text) }
+[data-theme="album"] .buzz { text-transform: uppercase; color: #fff; border: 13px solid #fff; background: var(--gloss), #c4163f; box-shadow: 0 10px 18px #1d2a6b55 }
+[data-theme="album"] .buzz:active:not(:disabled) { transform: scale(.96); box-shadow: 0 4px 8px #1d2a6b55 }
+[data-theme="album"] .buzz:disabled { filter: saturate(.35); opacity: .65; box-shadow: 0 6px 10px #1d2a6b33 }
+[data-theme="album"] :is(.pr, .prank, .ptag, .gd-row, .kn-opt, .g-chip, .g-pill, .gh-p) { background: #fff }
+[data-theme="album"] .items img { border: 10px solid #fff; border-radius: 10px }
+[data-theme="album"] .item { background: #fff; border-color: #fff; box-shadow: 0 8px 16px #1d2a6b33 }
+
+/* ---------- Pool Party ---------- */
+[data-theme="pool"] :is(h1, .phead .nm, .lb h2, .flash b, .champ b, .to b) { color: #fff; text-shadow: 0 .07em 0 #0b3350 }
+[data-theme="pool"] .overlay .cl .h1 { color: #fff; text-shadow: 0 .07em 0 #0b3350 }
+[data-theme="pool"] .mhead > h1 { font-size: clamp(2.2rem, min(4vw, 6.8vh), 4.4rem) }
+/* only titles use the brush script; numbers and labels are the plain letters. Those sit high in their line, so they get a little room on top */
+[data-theme="pool"] :is(.cat, .tile, .node, .s, .phead .sc, .pr em, .buzz, .cd, .tn, .rt b, .kn-gain, .g-subject b) { font-family: var(--font); font-weight: 700 }
+[data-theme="pool"] :is(.lbr .sc, .flash .sc, .champ .ws, .champ small, .kn-opt b, .overlay .status, .overlay .cl .h2) { font-family: var(--font); font-weight: 700 }
+[data-theme="pool"] button { border: 0 solid transparent; border-top-width: .2em }
+[data-theme="pool"] button.bad { background: #fff; box-shadow: 0 0 0 2px #0b335055 }
+[data-theme="pool"] :is(.picker, .turn, .chip, .ptag, .g-pill, .kn-about, .sb.tm) { padding-top: .48em; padding-bottom: .22em }
+[data-theme="pool"] .picker { background: #ffd35c; color: #0b3350 }
+/* clues are ceramic tiles; an answered one has sunk under the water */
+[data-theme="pool"] .cat { border: 0 solid transparent; border-top-width: .22em; letter-spacing: 0 }
+[data-theme="pool"] .tile { border: 0; padding: calc(18px + .2em) 0 18px }
+[data-theme="pool"] .pboard .tile { padding: calc(11px + .2em) 0 11px }
+[data-theme="pool"] .main .tile { font-size: clamp(1.6rem, min(3.3vw, 5.6vh), 3.6rem); --y: clamp(5px, 1.35vh, 24px); padding: calc(var(--y) + .2em) 0 var(--y) }
+[data-theme="pool"] .board .tile.used { color: #ffffff80; box-shadow: inset 0 5px 10px #0b335066 }
+[data-theme="pool"] .rung + .rung::before { background: #fbfdfb }
+[data-theme="pool"] :is(.p, .pr, .prank, .ptag, .gd-row, .kn-opt, .g-chip, .g-pill) { background: #fbfdfb }
+/* scores: a swimming lane each; --p says how far the swimmer has got */
+[data-theme="pool"] .stage { grid-template-columns: 1fr 250px; grid-template-areas: "main join" "scores scores"; row-gap: 14px }
+[data-theme="pool"] .scoreblock { padding: 0; background: none; box-shadow: none } [data-theme="pool"] :is(.scoreblock > h2, .sbh) { display: none }
+[data-theme="pool"] .sbt { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 10px }
+[data-theme="pool"] .sb.tm { margin: 0; background: #fbfdfb; border: 0; border-radius: 999px } [data-theme="pool"] .sb.tm .s { min-width: 0; font-size: 1.3rem }
+[data-theme="pool"] .sbp { display: grid; column-gap: 40px; border-top: 8px solid #fbfdfb }
+[data-theme="pool"] .sbp:has(.sb:nth-child(7)) { grid-template-columns: 1fr 1fr }
+[data-theme="pool"] .sbp .sb { position: relative; height: 42px; margin: 0; gap: 10px; padding: 0 0 0 calc(54px + var(--p, 0) * (100% - 460px)); background: none; border: 0; box-shadow: none; border-radius: 0 }
+[data-theme="pool"] .sbp .sb::after { content: ""; position: absolute; left: 0; right: 0; bottom: -4px; height: 8px; border-radius: 9px; background: repeating-linear-gradient(90deg, #ff7d66 0 22px, #fff 22px 44px) }
+[data-theme="pool"] .sbp:not(:has(.sb:nth-child(7))) .sb:last-child::after { display: none }
+[data-theme="pool"] .sbp .sb b { position: absolute; left: 4px; top: 7px; width: 34px; height: 28px; padding-top: 5px; line-height: 1; text-align: center; font-size: 1.3rem; color: #fff; background: #0b3350; border-radius: 5px }
+[data-theme="pool"] .sbp .sb::before { content: ""; flex: none; width: 82px; height: 30px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 92 34'%3E%3Cpath d='M58 18h20' stroke='%230b3350' stroke-width='3'/%3E%3C/svg%3E") center / 100% 100% no-repeat, radial-gradient(circle at 74% 53%, var(--kc) 0 9px, #0b3350 9.6px 12px, #0000 12.6px), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 92 34'%3E%3Cpath d='M2 12q10-5 20 0M0 22q12 5 24 0' stroke='%23fff' stroke-width='4' fill='none' stroke-linecap='round' opacity='.85'/%3E%3Cpath d='M24 17q14-9 32-5v10q-18 4-32-5z' fill='%230b3350'/%3E%3Cpath d='M50 12q8-12 24-9' stroke='%230b3350' stroke-width='6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat }
+[data-theme="pool"] .sbp .sb .n { flex: none; max-width: 200px; padding: 5px 0 0; font-size: 1.35rem; font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+[data-theme="pool"] .sbp .sb .s { min-width: 0; padding: 7px 10px 1px; font-size: 1.35rem; line-height: 1.1; color: #0b3350; background: #fbfdfb; border-radius: 6px }
+[data-theme="pool"] .sbp .sb.hot :is(.n, .s) { background: #ffd35c; border-radius: 6px } [data-theme="pool"] .sbp .sb.hot .n { padding: 5px 10px 0 }
+/* phone: the buzzer is a swim ring */
+[data-theme="pool"] .phead { border-bottom-color: #fbfdfb } [data-theme="pool"] .phead .sc { color: var(--text) }
+[data-theme="pool"] .pmsg { color: var(--text) } [data-theme="pool"] .pmsg:is(.go, .me) { padding: 7px 14px 2px; border-radius: 7px; color: var(--text); background: #ffd35c }
+[data-theme="pool"] .buzz { text-transform: uppercase; position: relative; isolation: isolate; border: 0; padding: .14em 0 0; font-size: clamp(2.2rem, 11.5vw, 3.2rem); background: repeating-conic-gradient(from -22.5deg, #ff7d66 0 45deg, #fff 45deg 90deg); box-shadow: 0 12px 0 #0b7f9c88, inset 0 -12px 18px #0b335040, inset 0 10px 14px #ffffffa0 }
+[data-theme="pool"] .buzz::before { content: ""; position: absolute; z-index: -1; inset: 18%; border-radius: 50%; background: #0b3350; box-shadow: 0 0 0 5px #ffffff50 }
+[data-theme="pool"] .buzz:active:not(:disabled) { transform: translateY(6px); box-shadow: 0 6px 0 #0b7f9c88, inset 0 -12px 18px #0b335040, inset 0 10px 14px #ffffffa0 }
+[data-theme="pool"] .buzz:disabled { filter: saturate(.4); opacity: .6; box-shadow: 0 8px 0 #0b7f9c66 }
+[data-theme="pool"] .items img { border: 8px solid #fbfdfb }
+[data-theme="pool"] .item { background: #fbfdfb; border: 0; box-shadow: 0 6px 0 #0b7f9c88 }
+
+@media (max-width: 980px) { :is([data-theme="studio"], [data-theme="tabletop"], [data-theme="pool"]) .stage { grid-template-columns: 1fr; grid-template-areas: "main" "scores" "join" } }
 
 /* ===== Guess Who ===== */
 /* body[data-session="guess"]: set while a session mode is loaded (an empty value means none, so it must not match) */

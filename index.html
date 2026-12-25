@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Game Show</title><script>if (!new URLSearchParams(location.search).get("room")) location.replace("home.html")</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Barlow+Condensed:wght@600;700;800&family=Bitter:wght@400;600;700&family=DM+Sans:wght@400;500;700&family=Fira+Sans:wght@400;600;700&family=Gelasio:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;600;800&display=swap"><script>{ const t = localStorage.getItem("theme"); document.documentElement.dataset.theme = ["studio", "print", "majlis", "tabletop"].includes(t) ? t : "studio" }</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Archivo+Narrow:wght@700&family=Bitter:wght@400;600;700&family=DM+Sans:wght@400;500;700&family=Fira+Sans:wght@400;600;700&family=Gelasio:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;600;800&family=Bowlby+One&family=Josefin+Sans:wght@400;600;700&family=Overpass:wght@400;600;700;800&family=Shrikhand&family=Signika:wght@400;600;700&family=Sofia+Sans+Extra+Condensed:wght@800&display=swap"><script>{ const t = localStorage.getItem("theme"); document.documentElement.dataset.theme = ["studio", "print", "majlis", "tabletop", "departures", "album", "pool"].includes(t) ? t : "studio" }</script>
 <link rel="stylesheet" href="style.css"></head><body>
 <div class="stage">
  <main class="main">
@@ -26,6 +26,8 @@ import * as C from "./common.js";
 import { TIME, applyTimeVars, createScenes, runCountdown } from "./scenes.js";
 import { SFX, ctx, sfx } from "./sound.js";
 import { watchReactions, createBubbles } from "./reactions.js";
+import { flaps, clatter } from "./flaps.js";
+import { watchSounds, playReaction } from "./sounds.js";
 
 applyTimeVars();   // animation timings live in scenes.js (TIME)
 
@@ -53,7 +55,7 @@ watch("buzz", v => {
   render();
 });
 watch("used", v => { used = v || {}; render(); if (!allDone()) { if (winOn) hideWinner(); } else setTimeout(maybeWinner, 1500); });
-watch("start", () => { if (firstStart) { firstStart = false; return; } sfx("start"); hideWinner(); });   // host pressed Load board / New game
+watch("start", () => { if (firstStart) { firstStart = false; return; } sfx("start"); hideWinner(); setTimeout(() => { clatter($("title")); clatter($("board")); }, 150); });   // host pressed Load board / New game
 $("rmv").textContent = room; $("rmv2").textContent = room; $("site").textContent = location.host;
 try { const q = qrcode(0, "M"); q.addData(new URL("play.html?room=" + room, location.href).href); q.make(); $("qr").innerHTML = q.createImgTag(6, 0); }   // players scan this to join
 catch (e) { $("qr").parentElement.hidden = true; }
@@ -64,7 +66,7 @@ const scenes = createScenes({
   state: () => ({ players, teams, teamsOn, live: !!clue }),
   sfx,
   onTimer: visible => { $("tn").hidden = !visible; if (visible) scheduleFit(); },
-  onResultDone: () => maybeWinner(),
+  onResultDone: () => { flipScores(); maybeWinner(); },
 });
 watch("timer", scenes.timerUpdate);
 watch("result", scenes.onResult);
@@ -74,8 +76,9 @@ const bubble = createBubbles();
 watchReactions({ R, onValue }, (k, id) => {
   if (!players[id]) return;
   const covered = !$("overlay").hidden || document.querySelector(".flash.show, .lb.show, .to.show, .champ.show");
-  bubble(k, players[id].name, covered ? null : document.querySelector(`${document.body.dataset.session ? "#gsess" : "#sb"} [data-pid="${CSS.escape(id)}"]`)); sfx(k);
+  bubble(k, players[id].name, covered ? null : document.querySelector(`${document.body.dataset.session ? "#gsess" : "#sb"} [data-pid="${CSS.escape(id)}"]`)); playReaction(k);
 });
+watchSounds();
 
 // ----- winner screen (when every tile has been used) -----
 let winOn = false;
@@ -141,25 +144,34 @@ function renderClue() {
 
 // ----- scoreboard + render -----
 // Scores: teams first (only in team mode), then players. Every theme styles the same markup its own way:
-// lecterns (Prime Time), a printed tally (Pub Quiz Print), an arched window (Majlis Nights), pawns on a track (Board Game Night).
-// --p is a player's score as a share of the best score (where the pawn stands on the track); k0..k4 give each player a colour.
+// lecterns (Prime Time), a printed tally (Paper Print), an arched window (Majlis Nights), pawns on a track (Board Game Night),
+// split flaps (Departures), player stickers (Sticker Album), swimming lanes (Pool Party).
+// --p is a player's score as a share of the best score (where the pawn or the swimmer is); k0..k4 give each player a colour.
 function renderScores() {
   const list = Object.entries(players).sort(byScore);
   const useTeams = teamsOn && Object.keys(teams).length;                    // teams only appear while team mode is on
   const win = players[buzz.winner]?.team, top = Math.max(1, ...list.map(([, p]) => p.score));
-  const row = (cls, rank, name, score, style = "") => `<div class="sb${cls}"${style}><b>${rank}</b><span class="n">${name}</span><span class="s">${score}</span></div>`;
+  const row = (cls, rank, name, score, style = "") => `<div class="sb${cls}"${style}><b>${rank}</b><span class="n">${name}</span><span class="s">${flaps(score)}</span></div>`;
   const teamHtml = useTeams ? `<div class="sbh">Teams</div><div class="sbt">` + teamTotals(players, teams).map((r, i) =>
     row(` tm${r.id === win ? " hot" : ""}${i === 0 && r.score > 0 ? " lead" : ""}`, i + 1, `<i class="dot" style="background:${esc(r.t.color)}"></i>${esc(r.t.name)}`, r.score)).join("") + `</div><div class="sbh">Players</div>` : "";
   const playerHtml = `<div class="sbp">` + list.map(([id, p], i) =>
     row(`${i === 0 && p.score > 0 ? " lead" : ""}${id === buzz.winner ? " hot" : ""}${i % 2 ? " alt" : ""} k${(Math.max(1, p.num) - 1) % 5}`, i + 1, `<span data-pid="${id}">${tdot(p)}${esc(p.name)}</span>`, p.score, ` style="--p:${(Math.max(0, p.score) / top).toFixed(3)};--i:${i}"`)).join("") + `</div>`;
   setHtml($("sb"), list.length ? teamHtml + playerHtml : '<p class="small">Waiting for players. Scan the code to join.</p>');
+  list.forEach(([id, p]) => { if (id in shownScore && shownScore[id] !== p.score) toFlip.add(id); shownScore[id] = p.score; });
+  if (toFlip.size) setTimeout(flipScores, 400);
+}
+// Departures: a changed score clatters over, but only once the result and the leaderboard are off the screen
+const shownScore = {}, toFlip = new Set();
+function flipScores() {
+  if (scenes.busy) return;
+  toFlip.forEach(id => clatter(document.querySelector(`#sb [data-pid="${CSS.escape(id)}"]`)?.closest(".sb"))); toFlip.clear();
 }
 // whose turn it is to pick a tile (Jeopardy), at the top next to the board's name
 function renderPicker() {
   const p = modeOf(board).picker && tileKeys(board).length && !allDone() && players[pickerOf(players, picker)];
   $("picker").hidden = !p; if (p) setHtml($("picker"), `<span>Pick a tile</span><b>${tdot(p)}${esc(p.name)}</b>`);
 }
-function render() { $("title").textContent = board.name || "Game Show"; renderPicker(); if (paintBoard($("board"), board, used)) boardSig = ""; renderClue(); renderScores(); scheduleBoardFit(); }
+function render() { setHtml($("title"), flaps(board.name || "Game Show")); renderPicker(); if (paintBoard($("board"), board, used)) boardSig = ""; renderClue(); renderScores(); scheduleBoardFit(); }
 
 // ----- the whole board always fits on the screen -----
 // A tall board (many tiers/levels, or many teams under it) is first packed tighter (.stage.fit in style.css), then zoomed out until it fits.
@@ -186,7 +198,7 @@ function fitBoard() {
   boardSig = [innerWidth, innerHeight, document.documentElement.dataset.theme, sb.offsetHeight].join("|");
 }
 const refitBoard = () => { boardSig = ""; scheduleBoardFit(); };
-addEventListener("themechange", refitBoard);
+addEventListener("themechange", () => { render(); refitBoard(); clatter($("title")); clatter($("board")); });
 addEventListener("resize", scheduleBoardFit);
 document.fonts?.addEventListener("loadingdone", refitBoard);
 

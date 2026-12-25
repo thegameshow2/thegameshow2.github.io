@@ -7,11 +7,10 @@ export const COOLDOWN = 2500;   // ms a player waits between two reactions
 const SHOW = 2600, MAX = 4;     // how long a bubble stays, and how many can be on screen at once
 
 const ink = `fill="none" stroke="#000" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"`;
-const dashes = `<path d="M-13 34L1 38M-15 52L-1 52M-13 70L1 65" fill="none" stroke="#000" stroke-width="9" stroke-linecap="round"/><path d="M-13 34L1 38M-15 52L-1 52M-13 70L1 65" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>`;
 
 export const REACTIONS = [
-  { k: "laugh", label: "Laugh", art: dashes
-    + `<path d="M30 24l15 7-15 7M91 24l-15 7 15 7" ${ink}/><path d="M26 47Q60 41 95 47Q94 83 60 83Q28 83 26 47Z"/>`
+  { k: "laugh", label: "Laugh", art:
+      `<path d="M30 24l15 7-15 7M91 24l-15 7 15 7" ${ink}/><path d="M26 47Q60 41 95 47Q94 83 60 83Q28 83 26 47Z"/>`
     + `<path d="M33 48l10-1 0 9-8 0zM46 47l12-1 0 10-12 0zM61 46l12 1 0 9-12 0zM76 47l11 1-2 8-9 0z" fill="#fff"/><path d="M39 74Q49 61 60 68Q72 61 82 73Q73 80 60 80Q47 80 39 74Z" fill="#d3100f"/><path d="M50 69l5 0" stroke="#fff" stroke-width="3" stroke-linecap="round"/>` },
   { k: "tongue", label: "Tongue out", art:
       `<circle cx="38" cy="32" r="12" fill="#fff" stroke="#000" stroke-width="5"/><circle cx="42" cy="34" r="4.5"/><path d="M72 34q11-13 22 0M74 22l18-5" ${ink}/>`
@@ -19,8 +18,8 @@ export const REACTIONS = [
   { k: "oof", label: "Oof", art:
       `<path d="M27 25l16 15M43 25l-16 15M77 25l16 15M93 25l-16 15" ${ink}/><ellipse cx="60" cy="64" rx="15" ry="18"/><path d="M49 73Q60 62 71 73Q67 80 60 80Q53 80 49 73Z" fill="#d3100f"/><path d="M52 51q8-4 16 0l-1 6-14 0z" fill="#fff"/>`
     + `<path d="M28 56l-7 5 8 4-6 6M92 56l8 5-8 4 6 6" fill="none" stroke="#000" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>` },
-  { k: "airhorn", label: "Airhorn", art: dashes
-    + `<path d="M62 32L30 20Q22 40 30 60L62 47Z" fill="#e9e9e9" stroke="#000" stroke-width="5" stroke-linejoin="round"/><ellipse cx="29" cy="40" rx="6" ry="20" stroke="#000" stroke-width="4"/><path d="M62 30l14 0 0 20-14 0z" stroke="#000" stroke-width="4" stroke-linejoin="round"/>`
+  { k: "airhorn", label: "Airhorn", art:
+      `<path d="M62 32L30 20Q22 40 30 60L62 47Z" fill="#e9e9e9" stroke="#000" stroke-width="5" stroke-linejoin="round"/><ellipse cx="29" cy="40" rx="6" ry="20" stroke="#000" stroke-width="4"/><path d="M62 30l14 0 0 20-14 0z" stroke="#000" stroke-width="4" stroke-linejoin="round"/>`
     + `<path d="M58 53Q70 46 84 53L84 81Q71 86 58 81Z" fill="#d3100f" stroke="#000" stroke-width="5" stroke-linejoin="round"/><path d="M64 59l0 16" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M76 24l14-4" ${ink}/>` },
   { k: "cry", label: "Cry", art:
       `<path d="M26 34q10 9 20 0M74 34q10 9 20 0M27 22l14-5M93 22l-14-5" ${ink}/><path d="M29 43Q27 62 24 74Q31 82 40 77Q41 58 42 43ZM78 43Q79 58 81 77Q90 81 97 73Q93 60 91 43Z" fill="#3aa8f5" stroke="#000" stroke-width="4" stroke-linejoin="round"/>`
@@ -31,7 +30,7 @@ export const REACTIONS = [
 ];
 
 const BUBBLE = `<path d="M17 13C34 3 86 2 102 12C117 22 118 66 106 80C101 86 96 88 91 89L101 110L68 91C48 95 25 92 15 80C2 65 4 23 17 13Z" fill="#fff" stroke="#000" stroke-width="7" stroke-linejoin="round"/><path d="M106 24C112 42 111 66 102 77C96 83 90 84 85 85L92 97L69 86C52 89 36 88 26 83C48 86 72 84 86 78C101 70 107 50 106 24Z" fill="#c9c9cf"/>`;
-export const reactionSvg = k => { const r = REACTIONS.find(x => x.k === k); return r ? `<svg class="rx-svg" viewBox="-20 -2 142 118" aria-hidden="true">${BUBBLE}${r.art}</svg>` : ""; };
+export const reactionSvg = k => { const r = REACTIONS.find(x => x.k === k); return r ? `<svg class="rx-svg" viewBox="0 -2 122 118" aria-hidden="true">${BUBBLE}${r.art}</svg>` : ""; };
 
 // Listens for reactions. onReact(kind, playerId) runs for each new one; reactions thrown before the page opened are skipped.
 export function watchReactions({ R, onValue }, onReact) {
@@ -56,8 +55,8 @@ export function createBubbles() {
       b.className = "rx-b rx-pop"; document.body.append(b);
       // the tail's tip touches the name; mirrored when there is no room on its left
       const w = b.offsetWidth, h = b.offsetHeight, x = r.left + Math.min(r.width / 2, 50);
-      let flip = x - w * .85 < 8;
-      let left = Math.max(8, Math.min(innerWidth - w - 8, x - w * .85)), top = r.top - h, moved = false;
+      let flip = x - w * .83 < 8;
+      let left = Math.max(8, Math.min(innerWidth - w - 8, x - w * .83)), top = r.top - h, moved = false;
       if (top < 8 || flip) {   // no room above or to the left of the name: beside it, on the side that has room
         top = Math.max(8, r.top + r.height / 2 - h); flip = r.left - w - 6 < 8; left = flip ? r.right + 6 : r.left - w - 6;
       }

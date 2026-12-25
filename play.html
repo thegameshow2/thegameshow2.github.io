@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Buzzer</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Barlow+Condensed:wght@600;700;800&family=Bitter:wght@400;600;700&family=DM+Sans:wght@400;500;700&family=Fira+Sans:wght@400;600;700&family=Gelasio:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;600;800&display=swap"><script>{ const t = localStorage.getItem("theme"); document.documentElement.dataset.theme = ["studio", "print", "majlis", "tabletop"].includes(t) ? t : "studio" }</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Archivo+Narrow:wght@700&family=Bitter:wght@400;600;700&family=DM+Sans:wght@400;500;700&family=Fira+Sans:wght@400;600;700&family=Gelasio:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;600;800&family=Bowlby+One&family=Josefin+Sans:wght@400;600;700&family=Overpass:wght@400;600;700;800&family=Shrikhand&family=Signika:wght@400;600;700&family=Sofia+Sans+Extra+Condensed:wght@800&display=swap"><script>{ const t = localStorage.getItem("theme"); document.documentElement.dataset.theme = ["studio", "print", "majlis", "tabletop", "departures", "album", "pool"].includes(t) ? t : "studio" }</script>
 <link rel="stylesheet" href="style.css"></head><body>
 <main class="wrap center phone">
  <div class="ptop"><span id="rmv"></span><button id="switch" class="linkbtn" hidden>Not you?</button></div>
@@ -38,6 +38,8 @@ import * as C from "./common.js";
 import { applyTimeVars, createScenes, runCountdown, countTo } from "./scenes.js";
 import { SFX, ctx, sfx } from "./sound.js";
 import { watchReactions, createBubbles, reactionBar } from "./reactions.js";
+import { flaps } from "./flaps.js";
+import { watchSounds, playReaction } from "./sounds.js";
 applyTimeVars();
 $("rmv").textContent = "Room " + room;
 const key = "pid-" + room, rkey = "req-" + room;   // localStorage: my player id / my pending join request
@@ -83,7 +85,9 @@ addEventListener("click", e => { if (scenes.busy && !e.target.closest("#react"))
 // reactions: my buttons at the bottom; everybody else's bubbles come in from the right
 const bubble = createBubbles();
 reactionBar($("react"), k => { const me = localStorage.getItem(key); if (players[me]) set(R("react/" + me), { k, t: Date.now() }); });
-watchReactions({ R, onValue }, (k, id) => { if (players[id] && id !== localStorage.getItem(key)) { bubble(k, players[id].name); sfx(k); } });
+watchReactions({ R, onValue }, (k, id) => { if (players[id] && id !== localStorage.getItem(key)) { bubble(k, players[id].name); playReaction(k); } });
+watchSounds();
+addEventListener("themechange", () => render());
 // sound: on by default, with a clear mute button. Browsers only allow audio after a touch, so the first tap unlocks it.
 const paintMute = () => { $("mute").innerHTML = SFX.on ? "🔊<span> Sound on</span>" : "🔇<span> Muted</span>"; $("mute").classList.toggle("off", !SFX.on); };
 $("mute").onclick = () => { SFX.on = !SFX.on; localStorage.setItem("sfx", SFX.on ? "1" : "0"); paintMute(); if (SFX.on) sfx("open"); };
@@ -109,6 +113,8 @@ function render() {
     setHtml($("pick"), Object.keys(players).length ? Object.entries(players).sort(byNum).map(([id, p]) => `<button data-id="${id}">${esc(p.name)}</button>`).join("") : "<p>No players yet.</p>");
     return;
   }
+  $("game").className = "k" + (Math.max(1, mine.num) - 1) % 5;   // my colour, the same one as on the big screen
+  setHtml($("buzz"), flaps("Buzz"));
   const can = buzz.open && !buzz.winner;
   const turn = modeOf(board).picker && !clue ? pickerOf(players, picker) : null;   // Jeopardy: who picks the next tile
   $("wn").innerHTML = `${teamsOn ? dot(teams, mine) : ""}${esc(mine.name)}`; showScore(me, mine.score);
