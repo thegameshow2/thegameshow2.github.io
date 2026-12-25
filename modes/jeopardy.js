@@ -1,5 +1,6 @@
 // Mode: Jeopardy board. Categories x point tiles; each clue is text, an image or an audio clip.
 import { esc, arr, parseKey, gridKeys } from "../ui.js";
+import { flaps } from "../flaps.js";
 
 const newClue = (n, type = "text") => ({ value: n * 200, type, question: "", answer: "" });
 
@@ -31,7 +32,7 @@ export default {
     let html = cats.map((c, i) => `<div class="cat k${i % 5}">${esc(c.name)}</div>`).join("");   // k0..k4: a colour per category (themes may use it)
     for (let r = 0; r < rows; r++) cats.forEach((c, i) => {
       const q = c.clues[r], k = i + "-" + r, u = used[k];
-      html += q ? `<${tag} class="tile k${i % 5}${u ? " used" : ""}"${host ? ` data-k="${k}"${u || lock ? " disabled" : ""}` : ""}>${u ? "" : q.value}</${tag}>` : "<div></div>";
+      html += q ? `<${tag} class="tile k${i % 5} r${r % 5}${rows > 1 && r === rows - 1 ? " top" : ""}${u ? " used" : ""}"${host ? ` data-k="${k}"${u || lock ? " disabled" : ""}` : ""}>${flaps(q.value)}</${tag}>` : "<div></div>";   // r0..r4: a colour per row, top: the last row. A used tile keeps its number: themes hide it or show it faded
     });
     return { html, columns: `repeat(${cats.length || 1},1fr)` };
   },
